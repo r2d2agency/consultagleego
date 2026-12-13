@@ -32,7 +32,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
 
   if (!target || target.role !== 'CUSTOMER') return NextResponse.json({ error: 'Cliente não encontrado.' }, { status: 404 });
 
-  const temporaryPassword = `Olho-${randomBytes(5).toString('base64url')}`;
+  const temporaryPassword = `Gleego-${randomBytes(5).toString('base64url')}`;
   await prisma.user.update({ where: { id: target.id }, data: { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true } });
   await prisma.session.deleteMany({ where: { userId: target.id } });
   return NextResponse.json({ data: { temporaryPassword } });

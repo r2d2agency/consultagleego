@@ -17,7 +17,7 @@ const POST = async (request: Request) => {
     return NextResponse.json({ error: 'Mercado Pago não configurado.' }, { status: 400 });
   }
 
-  const testEmail = user.email || 'teste@olhonodoc.com.br';
+  const testEmail = user.email || 'teste@gleego.com.br';
   const customer = await prisma.customer.upsert({
     where: { email: testEmail },
     update: {},

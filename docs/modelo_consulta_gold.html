@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --azul:#1e3a8a; --azul-claro:#2563eb; --teal:#5b97a0;
+    --azul:#3e3e40; --azul-claro:#ff6200; --teal:#c24a00;
     --texto:#111827; --texto-2:#374151; --muted:#6b7280; --borda:#d1d5db; --borda-2:#e5e7eb;
     --fundo-card:#f8fafc;
     --vermelho:#dc2626; --vermelho-bg:#fef2f2; --vermelho-borda:#fca5a5; --vermelho-escuro:#991b1b;
@@ -21,12 +21,12 @@
   .pagina{max-width:900px;margin:0 auto;padding:24px 16px 40px}
 
   /* ===== Cabeçalho ===== */
-  .cabecalho{display:flex;align-items:center;gap:20px;padding-bottom:12px;border-bottom:2px solid var(--borda-2);margin-bottom:12px;flex-wrap:wrap}
+  .cabecalho{display:flex;align-items:center;gap:20px;padding-bottom:12px;border-bottom:3px solid var(--azul-claro);margin-bottom:12px;flex-wrap:wrap}
   .cabecalho .logo img{height:72px;display:block}
   .cabecalho .info{flex:1;min-width:240px;font-size:12px;line-height:1.9}
   .cabecalho .info b{font-weight:700}
   .placa-mercosul{width:150px;border:2px solid #111;border-radius:8px;overflow:hidden;background:#eef2f5}
-  .placa-mercosul .topo{background:var(--azul);color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
+  .placa-mercosul .topo{background:#003399;color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
   .placa-mercosul .topo .bandeira{width:12px;height:8px;background:#16a34a;position:relative}
   .placa-mercosul .topo .bandeira::after{content:"";position:absolute;inset:2px 3px;background:#facc15;border-radius:50%}
   .placa-mercosul .num{font-size:22px;font-weight:700;letter-spacing:4px;text-align:center;padding:2px 0 3px;font-family:'Courier New',monospace}
@@ -42,12 +42,12 @@
 
   /* ===== Seções ===== */
   .secao{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:avoid-page}
-  .secao>.titulo{background:var(--azul);color:#fff;font-weight:700;font-size:12.5px;text-transform:uppercase;padding:15px 16px;display:flex;align-items:center;gap:10px}
+  .secao>.titulo{background:var(--azul);border-left:5px solid var(--azul-claro);color:#fff;font-weight:700;font-size:12.5px;text-transform:uppercase;padding:15px 16px;display:flex;align-items:center;gap:10px}
   .secao>.titulo svg{width:16px;height:16px;fill:#fff;flex:none}
   .secao>.titulo.teal{background:var(--teal)}
   .secao>.corpo{padding:22px 16px 14px}
   .secao.status{border-color:var(--verde-borda);background:var(--verde-bg)}
-  .secao.status .titulo{background:transparent;color:var(--verde-escuro);padding:14px 14px}
+  .secao.status .titulo{border-left:0;background:transparent;color:var(--verde-escuro);padding:14px 14px}
   .secao.status .titulo svg{fill:var(--verde)}
   .secao.status.alerta-st{border-color:var(--vermelho-borda);background:var(--vermelho-bg)}
   .secao.status.alerta-st .titulo{color:var(--vermelho-escuro)}
@@ -106,7 +106,7 @@
   .gauge-box{background:var(--fundo-card);border:1px solid var(--borda-2);border-radius:12px;padding:30px 10px 20px;text-align:center;margin-bottom:24px}
   .gauge-box svg{width:190px;height:110px}
   .gauge-box .nivel{font-weight:800;font-size:16px;margin-top:6px}
-  .legenda{background:#f5f8ff;border:1px solid #dbe4f3;border-radius:12px;padding:22px}
+  .legenda{background:#fff8f3;border:1px solid #f3dfd1;border-radius:12px;padding:22px}
   .legenda>p{text-align:justify;color:var(--texto-2);padding-left:32px;position:relative;margin-bottom:18px;line-height:1.6}
   .legenda>p::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:var(--azul-claro);box-shadow:inset 0 -7px 0 0 #fff}
   .nivel-card{background:#fff;border:1px solid var(--borda-2);border-radius:10px;padding:14px 16px 14px 48px;position:relative;margin-bottom:16px}
@@ -171,7 +171,7 @@
 {
   "consulta": {
     "numero": "f1ad828f-13d9-4110-a476-eea5ac538502",
-    "produto": "CONSULTA PREMIUM OLHO NO DOC",
+    "produto": "CONSULTA PREMIUM GLEEGO",
     "realizadaEm": "07/07/2026 ÀS 11:47",
     "placa": "ABC1234",
     "marcaModelo": "VW/SANTANA CG",
@@ -218,7 +218,7 @@
     "multas": "Clique no botão abaixo para acessar os débitos e regularizar em até 12x",
     "botaoTexto": "Regularizar débitos em até 12x",
     "botaoLink": "#",
-    "nota": "Serviço de regularização e parcelamento realizado pela Pay2Go, parceira da Olho no Doc."
+    "nota": "Serviço de regularização e parcelamento realizado pela Pay2Go, parceira da Consulta Gleego."
   },
 
   "gravame": [
@@ -501,7 +501,7 @@
     // Avisos legais
     h.push('<div class="avisos"><h3>Avisos legais</h3>' +
       '<p>As informações contidas nesta consulta são confidenciais e destinadas exclusivamente ao solicitante da pesquisa, para fins legítimos de análise, prevenção à fraude, verificação de procedência veicular e apoio em negociações particulares ou comerciais, sendo vedada sua utilização em desacordo com a legislação vigente, sob pena de responsabilidade civil, administrativa e criminal.</p>' +
-      '<p>A Olho no Doc limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações, inclusões, exclusões ou atualizações realizadas posteriormente pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
+      '<p>A Consulta Gleego limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações, inclusões, exclusões ou atualizações realizadas posteriormente pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
       '<p>As informações apresentadas possuem caráter exclusivamente informativo e auxiliar, servindo como ferramenta de apoio na avaliação da situação e procedência do veículo, não devendo ser consideradas como único fator decisivo para compra, venda, financiamento, vistoria, transferência ou qualquer outra negociação.</p>' +
       '<p>Para veículos registrados em outros estados, podem existir restrições, débitos, bloqueios, sinistros, gravames ou demais apontamentos que somente constem no prontuário oficial no momento da efetiva transferência ou atualização cadastral junto ao órgão competente.</p>' +
       '<p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais, especialmente DETRAN, SENATRAN, instituições financeiras, seguradoras e demais entidades responsáveis, uma vez que os dados podem sofrer alterações em tempo real.</p>' +

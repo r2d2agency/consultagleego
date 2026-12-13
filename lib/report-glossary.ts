@@ -96,7 +96,7 @@ const tooltipStyle = `
 .glossary-info:hover,.glossary-info:focus-visible{background:rgba(255,255,255,.18);outline:2px solid currentColor;outline-offset:2px}
 .glossary-tooltip{position:fixed;z-index:2147483647;display:none;width:min(360px,calc(100vw - 24px));padding:12px 14px;border:1px solid #d5e0e7;border-radius:8px;background:#fff;color:#243746;box-shadow:0 8px 28px rgba(0,0,0,.2);font:400 13px/1.5 Arial,sans-serif;text-align:left;text-transform:none;white-space:normal;pointer-events:auto}
 .glossary-info:hover .glossary-tooltip,.glossary-info:focus .glossary-tooltip,.glossary-info:focus-within .glossary-tooltip{display:block}
-.glossary-tooltip strong{display:block;margin-bottom:5px;color:#0b3552;font-size:12px}
+.glossary-tooltip strong{display:block;margin-bottom:5px;color:#3e3e40;font-size:12px}
 @media print{.glossary-info{display:none!important}}
 `;
 

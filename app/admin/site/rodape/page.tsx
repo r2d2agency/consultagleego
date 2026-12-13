@@ -43,7 +43,7 @@ export default function FooterAdminPage() {
         <label className="wide">Descrição<textarea value={config.description} onChange={e => setConfig({ ...config, description: e.target.value })}/></label>
         <label>Copyright<input value={config.copyright} onChange={e => setConfig({ ...config, copyright: e.target.value })}/></label>
         <label>Telefone de contato<input value={config.phone} onChange={e => setConfig({ ...config, phone: e.target.value })} placeholder="(00) 00000-0000"/></label>
-        <label>E-mail de contato<input value={config.email} onChange={e => setConfig({ ...config, email: e.target.value })} placeholder="contato@olhonodoc.com"/></label>
+        <label>E-mail de contato<input value={config.email} onChange={e => setConfig({ ...config, email: e.target.value })} placeholder="contato@gleego.com.br"/></label>
         <label className="wide">Endereço exibido acima do CNPJ<input value={config.address} onChange={e => setConfig({ ...config, address: e.target.value })} placeholder="Rua, número, bairro, cidade - UF, CEP"/></label>
       </div>
     </section>

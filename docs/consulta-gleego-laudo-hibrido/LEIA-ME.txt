@@ -1,4 +1,4 @@
-OLHO NO DOC — MODELO DE LAUDO HÍBRIDO HTML + PDF
+CONSULTA GLEEGO — MODELO DE LAUDO HÍBRIDO HTML + PDF
 
 1. Abra index.html no navegador ou no VS Code (Live Server opcional).
 2. A primeira página possui fundo azul, placa Mercosul e painel de alertas.
@@ -6,7 +6,7 @@ OLHO NO DOC — MODELO DE LAUDO HÍBRIDO HTML + PDF
 4. Clique em "Imprimir / Salvar PDF" e ative "Gráficos de plano de fundo" nas opções do navegador.
 5. Os botões "Exemplo com alertas" e "Exemplo sem alertas" servem para pré-visualizar a alternância de estados; não aparecem no PDF.
 6. O código de demonstração está dentro do <script> no fim de index.html. Troque dadosLaudo pelos dados retornados pelo sistema e chame render().
-7. Para trocar a logo, substitua assets/logo-olho-no-doc.png.
+7. Para trocar a logo, substitua assets/logo-consulta-gleego.png.
 
 IMPORTANTE:
 - Exemplo com dados transcritos parcialmente do PDF enviado, não é laudo oficial nem reconstrução integral dos campos.

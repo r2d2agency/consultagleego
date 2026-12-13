@@ -7,7 +7,7 @@ import { SITE_URL } from '@/lib/site-url';
 import SiteFooter from '@/components/site-footer';
 import { getPublicFooterConfig } from '@/lib/site-footer-config';
 
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/logo-olho-no-doc.png', apple: '/logo-olho-no-doc.png' }, title: { default: 'Olho no Doc | Consulte antes de comprar', template: '%s | Olho no Doc' }, description: 'Consulte informações veiculares antes de fechar negócio. Escolha o nível de consulta que combina com sua decisão.', alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'pt_BR', siteName: 'Olho no Doc', title: 'Olho no Doc | Consulte antes de comprar', description: 'Informação veicular organizada para ajudar você a decidir melhor.' } };
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/icon.png', apple: '/icon.png' }, title: { default: 'Consulta Gleego | Consulte antes de comprar', template: '%s | Consulta Gleego' }, description: 'Consulte informações veiculares antes de fechar negócio. Escolha o nível de consulta que combina com sua decisão.', alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'pt_BR', siteName: 'Consulta Gleego', title: 'Consulta Gleego | Consulte antes de comprar', description: 'Informação veicular organizada para ajudar você a decidir melhor.' } };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const footerConfig = await getPublicFooterConfig();
@@ -15,9 +15,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Olho no Doc',
+    name: 'Consulta Gleego',
     url: SITE_URL,
-    logo: `${SITE_URL}/logo-olho-no-doc.png`,
+    logo: `${SITE_URL}/logo-consulta-gleego.png`,
     ...(footerConfig.phone || footerConfig.email ? {
       contactPoint: [{
         '@type': 'ContactPoint',

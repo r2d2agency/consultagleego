@@ -1164,7 +1164,7 @@ async function resolveLogoDataUrl(): Promise<string> {
 export async function goldReportHtml(input: CompanyResponse, plate: string, status: string, message: string, essencial = false) {
   const data = buildData(input, plate, status, message, essencial);
   if (data.spec) {
-    (data.spec as Record<string, unknown>).titulo = essencial ? 'CONSULTA ESSENCIAL' : 'ANÁLISE OLHO NO DOC';
+    (data.spec as Record<string, unknown>).titulo = essencial ? 'CONSULTA ESSENCIAL' : 'ANÁLISE CONSULTA GLEEGO';
     (data.spec as Record<string, unknown>).subtitulo = essencial ? undefined : 'PREMIUM';
     if (essencial) (data.spec as Record<string, unknown>).essencial = true;
   }

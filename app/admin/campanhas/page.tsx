@@ -61,7 +61,7 @@ export default function CampaignsPage() {
       <div className="admin-cms-card-heading"><div><span className="admin-eyebrow">NOVA CAMPANHA</span><h2>Criar campanha rastreável</h2></div><Megaphone size={20}/></div>
       <form className="admin-utm-form" onSubmit={create}>
         {field('Nome da campanha', 'name', 'Ex.: Verão 2027 — Consulta Premium', true)}
-        {field('URL de destino', 'targetUrl', 'https://olhonodoc.com.br/consultas/consulta-premium', true)}
+        {field('URL de destino', 'targetUrl', 'https://consulta.gleego.com.br/consultas/consulta-premium', true)}
         {field('Origem · utm_source', 'source', 'google, instagram, newsletter', true)}
         {field('Mídia · utm_medium', 'medium', 'cpc, social, email', true)}
         {field('Campanha · utm_campaign', 'campaign', 'verao-2027-consulta-premium', true)}

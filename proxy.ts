@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
   if (!request.nextUrl.pathname.startsWith('/api') && !request.nextUrl.pathname.startsWith('/admin')) {
-    response.headers.set('x-olhonodoc-path', request.nextUrl.pathname);
+    response.headers.set('x-consultagleego-path', request.nextUrl.pathname);
   }
   return response;
 }

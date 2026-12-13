@@ -265,7 +265,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
           <h3 id="checkout-legal-consent-title"><Scale size={17}/> Finalizar contratação</h3>
           <label>
             <input type="checkbox" required checked={legalConsentAccepted} onChange={event => setLegalConsentAccepted(event.target.checked)} />
-            <span>Li e concordo com os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="/politica-de-reembolso" target="_blank" rel="noopener noreferrer">Política de Reembolso</a> e declaro estar ciente da <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> da Olho no Doc.</span>
+            <span>Li e concordo com os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="/politica-de-reembolso" target="_blank" rel="noopener noreferrer">Política de Reembolso</a> e declaro estar ciente da <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> da Consulta Gleego.</span>
           </label>
           <p>Seu aceite será registrado com a data, o pedido e os dados necessários para comprovação.</p>
         </section>

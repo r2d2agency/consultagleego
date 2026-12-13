@@ -1,6 +1,7 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
+import { companyInfo } from '@/lib/company-info';
 
 export type SocialLinks = { instagram: string; facebook: string; youtube: string; linkedin: string; whatsapp: string };
 export type FooterConfig = {
@@ -16,11 +17,11 @@ export type FooterConfig = {
 
 export const defaultFooter = {
   description: 'Informação para você decidir melhor antes de comprar um veículo.',
-  copyright: '© 2026 Olho no Doc',
+  copyright: '© 2026 Consulta Gleego',
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' } as SocialLinks,
   phone: '',
   email: '',
-  address: '',
+  address: companyInfo.address,
   floatingWhatsapp: '',
   columns: [
     { title: 'Consultas', links: [{ label: 'Consulta Premium', href: '/consultas/consulta-premium' }, { label: 'Consulta Essencial', href: '/consultas/consulta-essencial' }, { label: 'Comparar consultas', href: '/comparar-consultas' }] },
@@ -74,7 +75,7 @@ export const getPublicFooterConfig = cache(async (): Promise<FooterConfig> => {
       copyright: typeof stored.copyright === 'string' ? stored.copyright : defaultFooter.copyright,
       phone: typeof stored.phone === 'string' ? stored.phone.slice(0, 80) : defaultFooter.phone,
       email: typeof stored.email === 'string' ? stored.email.slice(0, 160) : defaultFooter.email,
-      address: typeof stored.address === 'string' ? stored.address.slice(0, 300) : defaultFooter.address,
+      address: typeof stored.address === 'string' && stored.address.trim() ? stored.address.slice(0, 300) : defaultFooter.address,
       floatingWhatsapp: safeUrl(stored.floatingWhatsapp),
       social: {
         instagram: safeUrl(storedSocial.instagram),

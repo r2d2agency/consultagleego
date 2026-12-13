@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const existingUser = await prisma.user.findUnique({ where: { email } });
   const existingCustomer = await prisma.customer.findFirst({ where: { OR: [{ email }, { cpf }] } });
   if (existingCustomer && existingCustomer.email !== email) return NextResponse.json({ error: 'CPF já pertence a outro cliente.' }, { status: 409 });
-  const temporaryPassword = `Olho-${randomBytes(8).toString('base64url')}`;
+  const temporaryPassword = `Gleego-${randomBytes(8).toString('base64url')}`;
   const result = await prisma.$transaction(async (tx) => {
     const user = existingUser || await tx.user.create({ data: { name, email, passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true, role: 'CUSTOMER' } });
     if (existingUser) await tx.user.update({ where: { id: existingUser.id }, data: { name, passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true } });

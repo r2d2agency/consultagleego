@@ -14,7 +14,7 @@ async function sendEmail(email: string, subject: string, text: string, html: str
   ]);
 }
 
-const BRAND = { name: 'Olho no Doc', logo: '/logo-olho-no-doc.png', primary: '#061b2f', accent: '#18c887', muted: '#5a6d7a', text: '#334956' };
+const BRAND = { name: 'Consulta Gleego', logo: '/logo-consulta-gleego-clara.png', primary: '#1f1f21', accent: '#ff6200', muted: '#6a6a6f', text: '#464649' };
 
 function absoluteUrl(path: string) {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || '').replace(/\/+$/, '');
@@ -26,10 +26,10 @@ function emailLayout(opts: { title: string; subtitle?: string; accent: string; b
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f7fa;font-family:Arial,Helvetica,sans-serif;color:${BRAND.text}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fa;padding:24px 0">
+<body style="margin:0;padding:0;background:#f8f7f6;font-family:Arial,Helvetica,sans-serif;color:${BRAND.text}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f7f6;padding:24px 0">
     <tr><td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 18px rgba(6,27,47,.08)">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 18px rgba(31,31,33,.08)">
         <tr><td style="background:${BRAND.primary};padding:20px 28px;text-align:left">
           <img src="${logo}" alt="${BRAND.name}" height="40" style="display:block;height:40px;width:auto;border:0" />
         </td></tr>
@@ -40,8 +40,8 @@ function emailLayout(opts: { title: string; subtitle?: string; accent: string; b
           ${opts.body}
           ${opts.cta ? `<div style="margin:24px 0 8px"><a href="${opts.cta.url}" style="display:inline-block;padding:13px 24px;background:${opts.accent};color:#fff;border-radius:8px;text-decoration:none;font-weight:800;font-size:14px">${opts.cta.label}</a></div>` : ''}
         </td></tr>
-        <tr><td style="padding:18px 28px 24px;border-top:1px solid #e6ecef">
-          <p style="margin:0;color:#82929c;font-size:11px;line-height:1.6">
+        <tr><td style="padding:18px 28px 24px;border-top:1px solid #eceae9">
+          <p style="margin:0;color:#8f8f95;font-size:11px;line-height:1.6">
             ${BRAND.name} · Sua tranquilidade é nosso foco.<br>
             Este e-mail foi enviado porque você realizou uma consulta em nossa plataforma.<br>
             Em caso de dúvidas, responda a este e-mail.
@@ -54,19 +54,19 @@ function emailLayout(opts: { title: string; subtitle?: string; accent: string; b
 }
 
 export async function sendLoginCode(email: string, code: string) {
-  await sendEmail(email, 'Seu código de acesso | Olho no Doc', `Seu código de acesso é ${code}. Ele expira em 10 minutos.`, `<div style="font-family:Arial,sans-serif"><h2>Olho no Doc</h2><p>Use este código para acessar sua conta:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>O código expira em 10 minutos.</p></div>`);
+  await sendEmail(email, 'Seu código de acesso | Consulta Gleego', `Seu código de acesso é ${code}. Ele expira em 10 minutos.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Use este código para acessar sua conta:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>O código expira em 10 minutos.</p></div>`);
 }
 
 export async function sendPasswordReset(email: string, resetUrl: string) {
-  await sendEmail(email, 'Redefina sua senha | Olho no Doc', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>Olho no Doc</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
+  await sendEmail(email, 'Redefina sua senha | Consulta Gleego', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
 }
 
 export async function sendBonusAccess(email: string, name: string, accessUrl: string, temporaryPassword: string) {
-  await sendEmail(email, 'Sua consulta foi liberada | Olho no Doc', `Olá, ${name}. Sua consulta foi liberada. Acesse ${accessUrl} com o e-mail ${email} e a senha temporária ${temporaryPassword}. No primeiro acesso, você deverá trocar a senha.`, `<div style="font-family:Arial,sans-serif"><h2>Olho no Doc</h2><p>Olá, ${name}.</p><p>Sua consulta foi liberada pela nossa equipe.</p><p><a href="${accessUrl}">Acessar minha conta</a></p><p>E-mail: <strong>${email}</strong></p><p>Senha temporária: <strong>${temporaryPassword}</strong></p><p>Troque a senha no primeiro acesso.</p></div>`);
+  await sendEmail(email, 'Sua consulta foi liberada | Consulta Gleego', `Olá, ${name}. Sua consulta foi liberada. Acesse ${accessUrl} com o e-mail ${email} e a senha temporária ${temporaryPassword}. No primeiro acesso, você deverá trocar a senha.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Olá, ${name}.</p><p>Sua consulta foi liberada pela nossa equipe.</p><p><a href="${accessUrl}">Acessar minha conta</a></p><p>E-mail: <strong>${email}</strong></p><p>Senha temporária: <strong>${temporaryPassword}</strong></p><p>Troque a senha no primeiro acesso.</p></div>`);
 }
 
 export async function sendSmtpTest(email: string) {
-  await sendEmail(email, 'Teste de configuração de e-mail | Olho no Doc', 'A configuração de e-mail foi validada com sucesso.', '<div style="font-family:Arial,sans-serif"><h2>Olho no Doc</h2><p>A configuração de e-mail foi validada com sucesso.</p></div>');
+  await sendEmail(email, 'Teste de configuração de e-mail | Consulta Gleego', 'A configuração de e-mail foi validada com sucesso.', '<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>A configuração de e-mail foi validada com sucesso.</p></div>');
 }
 
 export async function sendQueryProcessing(email: string, name: string, plate: string, productName: string) {
@@ -75,13 +75,13 @@ export async function sendQueryProcessing(email: string, name: string, plate: st
   const body = `<p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Olá, <strong>${firstName}</strong>!</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Sua consulta está sendo processada e <strong>você será informado por e-mail quando ela for concluída</strong>.</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">O processamento automático leva até 15 minutos. Se passar desse tempo, é porque encontramos alguma informação que precisa ser analisada pela nossa Mesa de Análise Técnica — nesse caso avisaremos você também.</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #e6ecef;border-radius:8px;overflow:hidden">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #eceae9;border-radius:8px;overflow:hidden">
       <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px">Produto</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary}">${productName}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #e6ecef">${plate}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #e6ecef"><span style="display:inline-block;padding:4px 10px;background:#e7f0fd;color:#2f5fb3;border-radius:20px;font-size:11px;font-weight:800">Processando</span></td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #eceae9">${plate}</td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #eceae9"><span style="display:inline-block;padding:4px 10px;background:#f3eeeb;color:#616166;border-radius:20px;font-size:11px;font-weight:800">Processando</span></td></tr>
     </table>`;
-  const html = emailLayout({ title: 'Processando sua consulta', subtitle: `${productName} · placa ${plate}`, accent: '#2f5fb3', body });
-  await sendEmail(email, 'Processando sua consulta | Olho no Doc', text, html);
+  const html = emailLayout({ title: 'Processando sua consulta', subtitle: `${productName} · placa ${plate}`, accent: '#616166', body });
+  await sendEmail(email, 'Processando sua consulta | Consulta Gleego', text, html);
 }
 
 export async function sendQueryInAnalysis(email: string, name: string, plate: string, productName: string) {
@@ -90,13 +90,13 @@ export async function sendQueryInAnalysis(email: string, name: string, plate: st
   const body = `<p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Olá, <strong>${firstName}</strong>!</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Sua consulta foi encaminhada para a <strong>Mesa de Análise Técnica</strong>. Nossa equipe especializada está avaliando inconsistências e casos que exigem atenção (por exemplo, indícios de sinistro ou leilão).</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Avisaremos por e-mail assim que o relatório estiver pronto.</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #e6ecef;border-radius:8px;overflow:hidden">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #eceae9;border-radius:8px;overflow:hidden">
       <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px">Produto</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary}">${productName}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #e6ecef">${plate}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #e6ecef"><span style="display:inline-block;padding:4px 10px;background:#fff3d6;color:#9b7739;border-radius:20px;font-size:11px;font-weight:800">Em análise técnica</span></td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #eceae9">${plate}</td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #eceae9"><span style="display:inline-block;padding:4px 10px;background:#fff3d6;color:#9b7739;border-radius:20px;font-size:11px;font-weight:800">Em análise técnica</span></td></tr>
     </table>`;
   const html = emailLayout({ title: 'Sua consulta está em análise técnica', subtitle: `${productName} · placa ${plate}`, accent: '#9b7739', body });
-  await sendEmail(email, 'Sua consulta está em análise técnica | Olho no Doc', text, html);
+  await sendEmail(email, 'Sua consulta está em análise técnica | Consulta Gleego', text, html);
 }
 
 export async function sendQueryCompleted(email: string, name: string, plate: string, productName: string, reportUrl: string) {
@@ -104,14 +104,14 @@ export async function sendQueryCompleted(email: string, name: string, plate: str
   const text = `Olá, ${firstName}! Sua consulta ${productName} — placa ${plate} foi concluída. Veja o relatório em ${reportUrl}`;
   const body = `<p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Olá, <strong>${firstName}</strong>!</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">O relatório da sua consulta está pronto e disponível na sua área.</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #e6ecef;border-radius:8px;overflow:hidden">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #eceae9;border-radius:8px;overflow:hidden">
       <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px">Produto</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary}">${productName}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #e6ecef">${plate}</td></tr>
-      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #e6ecef">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #e6ecef"><span style="display:inline-block;padding:4px 10px;background:#e8f8f1;color:#10815a;border-radius:20px;font-size:11px;font-weight:800">Concluída</span></td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Placa</td><td style="padding:12px 16px;text-align:right;font-weight:700;color:${BRAND.primary};border-top:1px solid #eceae9">${plate}</td></tr>
+      <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #eceae9"><span style="display:inline-block;padding:4px 10px;background:#e8f8f1;color:#10815a;border-radius:20px;font-size:11px;font-weight:800">Concluída</span></td></tr>
     </table>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 8px">Você pode visualizar e baixar o laudo diretamente na plataforma.</p>`;
   const html = emailLayout({ title: 'Sua consulta foi concluída', subtitle: `${productName} · placa ${plate}`, accent: '#10815a', body, cta: { label: 'Ver relatório', url: reportUrl } });
-  await sendEmail(email, 'Sua consulta foi concluída | Olho no Doc', text, html);
+  await sendEmail(email, 'Sua consulta foi concluída | Consulta Gleego', text, html);
 }
 
 type PaymentChargeEmail = {
@@ -140,32 +140,32 @@ export async function sendPaymentChargeEmail(email: string, charge: PaymentCharg
   let acao = '';
   if (charge.method === 'pix') {
     instrucao = 'Abra o app do seu banco, escolha pagar com Pix e escaneie o QR Code abaixo. O pedido é liberado assim que o pagamento é confirmado.';
-    acao = `<p><a href="${charge.qrCode || '#'}" style="display:inline-block;padding:12px 20px;background:#18a976;color:#fff;border-radius:8px;text-decoration:none">Abrir QR Code do Pix</a></p>`
+    acao = `<p><a href="${charge.qrCode || '#'}" style="display:inline-block;padding:12px 20px;background:#cc4a00;color:#fff;border-radius:8px;text-decoration:none">Abrir QR Code do Pix</a></p>`
       + (charge.qrCodeBase64 ? `<p><img src="data:image/png;base64,${charge.qrCodeBase64}" alt="QR Code Pix" width="260" style="display:block;margin:18px 0"/></p>` : '');
   } else if (charge.method === 'boleto') {
     instrucao = 'Pague o boleto pelo link abaixo. O pedido é liberado assim que o pagamento é compensado.';
-    acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#18a976;color:#fff;border-radius:8px;text-decoration:none">Abrir boleto</a></p>`;
+    acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#cc4a00;color:#fff;border-radius:8px;text-decoration:none">Abrir boleto</a></p>`;
   } else if (charge.method === 'link') {
     instrucao = 'Finalize o pagamento pelo link abaixo. O pedido é liberado assim que o pagamento é confirmado.';
-    acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#18a976;color:#fff;border-radius:8px;text-decoration:none">Abrir página de pagamento</a></p>`;
+    acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#cc4a00;color:#fff;border-radius:8px;text-decoration:none">Abrir página de pagamento</a></p>`;
   } else {
     instrucao = 'Registramos o pagamento com o cartão informado no checkout. O pedido é liberado assim que a aprovação é confirmada.';
   }
 
   const text = `Olá! Geramos sua cobrança de ${valor} (${metodo}) para a consulta ${charge.productName} — placa ${charge.plate}, pedido ${pedido}.${descontoTexto}\n\n${instrucao}\n\nEste e-mail foi enviado para ${email}, o mesmo endereço usado na cobrança.`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px">
-    <h2 style="color:#183b55;margin:0 0 6px">Sua cobrança está pronta</h2>
-    <p style="color:#5a6d7a;margin:0 0 20px">Pedido <strong>${pedido}</strong> · ${charge.productName} · placa ${charge.plate}</p>
+    <h2 style="color:#38383b;margin:0 0 6px">Sua cobrança está pronta</h2>
+    <p style="color:#6a6a6f;margin:0 0 20px">Pedido <strong>${pedido}</strong> · ${charge.productName} · placa ${charge.plate}</p>
     <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
-      ${charge.subtotalCents != null && charge.discountCents ? `<tr><td style="padding:10px 0;color:#5a6d7a">Subtotal</td><td style="padding:10px 0;text-align:right">${(charge.subtotalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>` : ''}
-      ${charge.discountCents ? `<tr><td style="padding:10px 0;color:#5a6d7a">Desconto${charge.couponCode ? ` (${charge.couponCode})` : ''}</td><td style="padding:10px 0;text-align:right">-${(charge.discountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>` : ''}
-      <tr><td style="padding:10px 0;color:#5a6d7a">Valor</td><td style="padding:10px 0;text-align:right"><strong style="font-size:18px">${valor}</strong></td></tr>
-      <tr><td style="padding:10px 0;color:#5a6d7a">Forma de pagamento</td><td style="padding:10px 0;text-align:right">${metodo}</td></tr>
-      <tr><td style="padding:10px 0;color:#5a6d7a">E-mail da cobrança</td><td style="padding:10px 0;text-align:right">${email}</td></tr>
+      ${charge.subtotalCents != null && charge.discountCents ? `<tr><td style="padding:10px 0;color:#6a6a6f">Subtotal</td><td style="padding:10px 0;text-align:right">${(charge.subtotalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>` : ''}
+      ${charge.discountCents ? `<tr><td style="padding:10px 0;color:#6a6a6f">Desconto${charge.couponCode ? ` (${charge.couponCode})` : ''}</td><td style="padding:10px 0;text-align:right">-${(charge.discountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td></tr>` : ''}
+      <tr><td style="padding:10px 0;color:#6a6a6f">Valor</td><td style="padding:10px 0;text-align:right"><strong style="font-size:18px">${valor}</strong></td></tr>
+      <tr><td style="padding:10px 0;color:#6a6a6f">Forma de pagamento</td><td style="padding:10px 0;text-align:right">${metodo}</td></tr>
+      <tr><td style="padding:10px 0;color:#6a6a6f">E-mail da cobrança</td><td style="padding:10px 0;text-align:right">${email}</td></tr>
     </table>
-    <p style="color:#334956;line-height:1.6">${instrucao}</p>
+    <p style="color:#464649;line-height:1.6">${instrucao}</p>
     ${acao}
-    <p style="color:#82929c;font-size:12px;margin-top:24px;border-top:1px solid #e6ecef;padding-top:14px">Se você não reconhece esta cobrança, entre em contato com a gente.</p>
+    <p style="color:#8f8f95;font-size:12px;margin-top:24px;border-top:1px solid #eceae9;padding-top:14px">Se você não reconhece esta cobrança, entre em contato com a gente.</p>
   </div>`;
-  await sendEmail(email, `Sua cobrança de ${valor} está pronta | Olho no Doc`, text, html);
+  await sendEmail(email, `Sua cobrança de ${valor} está pronta | Consulta Gleego`, text, html);
 }

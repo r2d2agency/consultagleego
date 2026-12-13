@@ -23,7 +23,7 @@ This is a Next.js 14 App Router application using TypeScript, React 18, Prisma 6
 
 The admin is a protected route tree under `app/admin`. `app/admin/layout.tsx` calls `requireAdmin()` and wraps pages in `AdminShell` from `components/admin-shell.tsx`; superadmin-only mutations should use `requireSuperadmin()`. The sidebar currently links both implemented modules and placeholder modules. Dynamic fallback routing is in `app/admin/[...slug]/page.tsx`, so explicit functional routes must be handled before relying on the placeholder map in `app/admin/placeholder-pages.ts`.
 
-Authentication is email-code/session based. `lib/auth.ts` normalizes email, creates and validates OTP codes/sessions, and reads the `olhonodoc_session` cookie. Auth route handlers are under `app/api/auth`; admin mutations must not trust client role state and must check the server-side session.
+Authentication is email-code/session based. `lib/auth.ts` normalizes email, creates and validates OTP codes/sessions, and reads the `consultagleego_session` cookie. Auth route handlers are under `app/api/auth`; admin mutations must not trust client role state and must check the server-side session.
 
 Prisma uses PostgreSQL with `DATABASE_URL`. The schema in `prisma/schema.prisma` contains users/roles, sessions/auth codes, products/orders/customers, coupon models, `Setting` for JSON singleton configuration, and `HomeSection` for ordered/active home CMS blocks. `lib/prisma.ts` is the shared Prisma client. Existing admin settings such as brand, media, and home configuration use allowlisted `Setting` keys; preserve fallbacks when the database is unavailable or unconfigured.
 

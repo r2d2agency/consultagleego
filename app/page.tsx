@@ -58,8 +58,8 @@ export default async function Home() {
       <div className="topbar">CONSULTA VEICULAR ONLINE <span aria-hidden="true">•</span> SUA TRANQUILIDADE É NOSSO FOCO</div>
       <header className="home-header">
         <div className="container headrow">
-          <Link href="/" aria-label="Olho no Doc — página inicial">
-            <Image className="logo" src="/logo-olho-no-doc.png" alt="Olho no Doc" width={919} height={637} priority />
+          <Link href="/" aria-label="Consulta Gleego — página inicial">
+            <Image className="logo" src="/logo-consulta-gleego.png" alt="Consulta Gleego" width={1304} height={872} priority />
           </Link>
           <nav className="menu" aria-label="Navegação principal">
             <a href="#o-que-consultamos">O que consultar</a>
@@ -230,7 +230,7 @@ export default async function Home() {
 
         <section className="final">
           <div className="container">
-            <h2>Antes de comprar, coloque o Olho no Doc.</h2>
+            <h2>Antes de comprar, faça uma Consulta Gleego.</h2>
             <p>Uma decisão importante merece mais do que boas fotos. Consulte a história do veículo e negocie com mais informação.</p>
             <Link className="button" href="#consultar">Consultar placa agora <ArrowRight size={16} /></Link>
           </div>

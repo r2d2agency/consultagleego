@@ -40,7 +40,7 @@ export const POST = logRequest('checkout.offline-payment', async (request: Reque
       paymentMethodId: method,
       payerEmail,
       payerFirstName: nameParts[0] || 'Cliente',
-      payerLastName: nameParts.slice(1).join(' ') || 'Olhonodoc',
+      payerLastName: nameParts.slice(1).join(' ') || 'Consulta Gleego',
       payerIdentification: { type: payerIdentification.type, number: normalizeDigits(payerIdentification.number) },
       notificationUrl: `${new URL(request.url).origin}/api/webhooks/mercadopago`,
     });

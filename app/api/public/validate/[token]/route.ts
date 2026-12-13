@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
       produto: query.order?.product?.name || 'Auto Perícia Gold',
       codigoConsulta: query.codigoConsulta,
       pdfHash: query.reportPdfHash ? query.reportPdfHash.slice(0, 16) : null,
-      origem: 'Olho no Doc',
+      origem: 'Consulta Gleego',
     });
   } catch {
     return NextResponse.json({ valid: false, error: 'Não foi possível validar.' }, { status: 500 });

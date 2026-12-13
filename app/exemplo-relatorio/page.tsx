@@ -13,7 +13,7 @@ export default async function ReportPage() {
   const value = row?.value as { dataUrl?: string } | undefined;
   const pdfUrl = value?.dataUrl?.startsWith('data:application/pdf;base64,') ? '/api/public/example-report' : '';
   return <>
-    <PageHero eyebrow="Demonstração" title="Veja um exemplo de consulta Olho no Doc." description="Explore uma prévia do relatório e entenda como as informações são organizadas. Todos os dados são fictícios."/>
+    <PageHero eyebrow="Demonstração" title="Veja um exemplo de Consulta Gleego." description="Explore uma prévia do relatório e entenda como as informações são organizadas. Todos os dados são fictícios."/>
     <section className="section full-report">
       {pdfUrl ? <div className="example-pdf-viewer"><iframe src={pdfUrl} title="Exemplo de relatório em PDF"/><Link className="button" href={pdfUrl} target="_blank" rel="noopener">Abrir PDF em nova aba <ArrowRight size={16}/></Link></div> : <>
         <div className="report-label">DADOS DEMONSTRATIVOS · ABC1D23</div><ReportPreview/>

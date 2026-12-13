@@ -9,7 +9,7 @@ export const MODEL_HTML_TEMPLATE = `
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --azul:#1e3a8a; --azul-claro:#2563eb; --teal:#5b97a0;
+    --azul:#3e3e40; --azul-claro:#ff6200; --teal:#c24a00;
     --texto:#111827; --texto-2:#374151; --muted:#6b7280; --borda:#d1d5db; --borda-2:#e5e7eb;
     --fundo-card:#f8fafc;
     --vermelho:#dc2626; --vermelho-bg:#fef2f2; --vermelho-borda:#fca5a5; --vermelho-escuro:#991b1b;
@@ -22,20 +22,20 @@ export const MODEL_HTML_TEMPLATE = `
   .pagina{max-width:980px;margin:0 auto;padding:24px 16px 40px}
 
   .toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:12px}
-  .btn-print{display:inline-flex;align-items:center;gap:8px;background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:700 12px Inter,sans-serif;cursor:pointer}
-  .btn-print:hover{background:#1d4ed8}
+  .btn-print{display:inline-flex;align-items:center;gap:8px;background:#3e3e40;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:700 12px Inter,sans-serif;cursor:pointer}
+  .btn-print:hover{background:#2a2a2c}
   .btn-print svg{width:16px;height:16px;fill:#fff}
 
   .banner-indisponivel{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-weight:600}
 
   /* Cabeçalho */
-  .cabecalho{display:flex;align-items:center;gap:20px;padding-bottom:12px;border-bottom:2px solid var(--borda-2);margin-bottom:12px;flex-wrap:wrap}
+  .cabecalho{display:flex;align-items:center;gap:20px;padding-bottom:12px;border-bottom:3px solid var(--azul-claro);margin-bottom:12px;flex-wrap:wrap}
   .cabecalho .logo{flex:1 1 100%;display:flex;justify-content:center;align-items:center;margin-bottom:4px}
   .cabecalho .logo img{height:88px;max-width:320px;width:auto;object-fit:contain;display:block}
   .cabecalho .info{flex:1;min-width:240px;font-size:12px;line-height:1.9}
   .cabecalho .info b{font-weight:700}
   .placa-mercosul{width:150px;border:2px solid #111;border-radius:8px;overflow:hidden;background:#eef2f5;flex:0 0 auto}
-  .placa-mercosul .topo{background:var(--azul);color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
+  .placa-mercosul .topo{background:#003399;color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
   .placa-mercosul .topo .bandeira{width:12px;height:8px;background:#16a34a;position:relative}
   .placa-mercosul .topo .bandeira::after{content:"";position:absolute;inset:2px 3px;background:#facc15;border-radius:50%}
   .placa-mercosul .num{font-size:22px;font-weight:700;letter-spacing:4px;text-align:center;padding:2px 0 3px;font-family:'Courier New',monospace}
@@ -54,12 +54,12 @@ export const MODEL_HTML_TEMPLATE = `
 
   /* Seções */
   .secao{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:avoid-page}
-  .secao>.titulo{background:var(--azul);color:#fff;font-weight:700;font-size:12.5px;text-transform:uppercase;padding:14px 16px;display:flex;align-items:center;gap:10px}
+  .secao>.titulo{background:var(--azul);border-left:5px solid var(--azul-claro);color:#fff;font-weight:700;font-size:12.5px;text-transform:uppercase;padding:14px 16px;display:flex;align-items:center;gap:10px}
   .secao>.titulo svg{width:16px;height:16px;fill:#fff;flex:none}
   .secao>.titulo.teal{background:var(--teal)}
   .secao>.corpo{padding:18px 16px 14px}
   .secao.status{border-color:var(--verde-borda);background:var(--verde-bg)}
-  .secao.status .titulo{background:transparent;color:var(--verde-escuro);padding:14px 14px;border-radius:9px 9px 0 0}
+  .secao.status .titulo{border-left:0;background:transparent;color:var(--verde-escuro);padding:14px 14px;border-radius:9px 9px 0 0}
   .secao.status .titulo svg{fill:var(--verde)}
   .secao.status.alerta-st{border-color:var(--vermelho-borda);background:var(--vermelho-bg)}
   .secao.status.alerta-st .titulo{color:var(--vermelho-escuro)}
@@ -157,7 +157,7 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-mini-bloco{border:1px solid var(--borda-2);border-left:4px solid var(--verde);border-radius:6px;padding:9px 12px;margin:6px 0 10px;background:var(--fundo-card);break-inside:avoid}.spec-mini-bloco.atencao{border-left-color:var(--amarelo-borda);background:#fffbeb}.spec-mini-bloco .linha{display:flex;gap:8px;padding:3px 0;border-bottom:1px dotted var(--borda);font-size:10.5px}.spec-mini-bloco .linha:last-child{border-bottom:0}.spec-mini-bloco .linha b{flex:0 0 42%;color:var(--muted);font-weight:700}.spec-mini-bloco .linha span{flex:1;min-width:0;overflow-wrap:anywhere}
   .spec-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .dup-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;padding:10px 0;font-size:10.5px;line-height:1.5}
-  .dup-grid b{color:#17394c}
+  .dup-grid b{color:#3e3e40}
   .spec-card{background:var(--fundo-card);border:1px solid var(--borda-2);border-radius:6px;padding:10px;font-size:10.5px;line-height:1.6;break-inside:avoid}
   .spec-card b{color:var(--muted);font-weight:600}
   .spec-pares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-size:11px}
@@ -166,7 +166,7 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-debitos>div b{white-space:nowrap}
   .spec-2col>.st-item{display:inline-block;width:calc(50% - 8px);vertical-align:top}
   .spec-3col .campos{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
-  .spec-titulo-principal{flex:1 1 100%;text-align:center;font-weight:800;font-size:18px;letter-spacing:1px;margin-bottom:6px}.spec-titulo-principal small{display:block;margin-top:2px;font-size:12px;letter-spacing:.28em;color:var(--verde)}
+  .spec-titulo-principal{flex:1 1 100%;text-align:center;font-weight:800;font-size:18px;letter-spacing:1px;margin-bottom:6px}.spec-titulo-principal small{display:block;margin-top:2px;font-size:12px;letter-spacing:.28em;color:var(--azul-claro)}
   .spec-placa-wrapper{flex:1 1 auto;text-align:center}
   .spec-placa-wrapper small{font-weight:800;font-size:12px}
   .spec-leiloes{display:grid;gap:12px}
@@ -175,7 +175,7 @@ export const MODEL_HTML_TEMPLATE = `
   .spec-leilao-item>b{display:block;font-weight:700;font-size:10px;margin-bottom:5px;overflow-wrap:anywhere}
   .spec-leilao-value{min-height:38px;border:1px solid var(--borda-2);border-radius:6px;background:var(--fundo-card);padding:8px 10px;font-size:10.5px;font-weight:600;color:var(--texto-2);overflow-wrap:anywhere;white-space:pre-wrap}
   .recall-card{width:100%;background:#f4f5f7;border-radius:10px 10px 0 0;overflow:hidden;margin-bottom:16px;font-family:Inter,Arial,sans-serif}
-  .recall-header{background:var(--azul);height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
+  .recall-header{background:var(--azul);border-left:5px solid var(--azul-claro);height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;font-weight:700;font-size:15px}
   .recall-icon-tag{display:inline-block;width:14px;height:14px;background:#fff;border-radius:2px;position:relative}
   .recall-icon-tag::after{content:'';position:absolute;inset:3px;background:var(--azul)}
   .recall-body{padding:14px}
@@ -202,7 +202,7 @@ export const MODEL_HTML_TEMPLATE = `
   .gauge-box svg{width:190px;height:110px}
   .gauge-box .nivel{font-weight:800;font-size:16px;margin-top:6px}
   .parecer-resumo{background:#fff;border:1px solid var(--borda-2);border-radius:10px;padding:14px 16px;margin-bottom:18px;color:var(--texto-2);line-height:1.6;white-space:pre-wrap}
-  .legenda{background:#f5f8ff;border:1px solid #dbe4f3;border-radius:12px;padding:18px}
+  .legenda{background:#fff8f3;border:1px solid #f3dfd1;border-radius:12px;padding:18px}
   .legenda>p{color:var(--texto-2);margin-bottom:14px;line-height:1.6}
   .nivel-card{background:#fff;border:1px solid var(--borda-2);border-radius:10px;padding:12px 14px 12px 44px;position:relative;margin-bottom:12px}
   .nivel-card::before{content:"";position:absolute;left:16px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--cor)}
@@ -527,7 +527,7 @@ export const MODEL_HTML_TEMPLATE = `
       hist.forEach(function (x, i) {
         var cx = PL + slot * i + slot / 2;
         var y0 = yV(0), y = yV(x.valor || 0);
-        s += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, y0 - y).toFixed(1) + '" fill="#2563eb"/>';
+        s += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, y0 - y).toFixed(1) + '" fill="#3e3e40"/>';
         if (n <= 25 || i % Math.ceil(n / 20) === 0) {
           s += '<text x="' + cx.toFixed(1) + '" y="' + (H - PB + 14) + '" text-anchor="end" font-size="8.5" fill="#6b7280" transform="rotate(-38 ' + cx.toFixed(1) + ' ' + (H - PB + 14) + ')">' + esc(x.referencia) + '</text>';
         }
@@ -556,7 +556,7 @@ export const MODEL_HTML_TEMPLATE = `
       // eixo direito rótulo
       s += '<text x="' + (W - 4) + '" y="' + (PT + 2) + '" text-anchor="end" font-size="9" fill="#6b7280">%</text>';
       s += '</svg>';
-      corpo += '<div class="fipe-legenda"><span><i style="background:#2563eb"></i>Valor FIPE</span><span><i style="background:#dc2626"></i>Variação anual (%)</span></div>' + s;
+      corpo += '<div class="fipe-legenda"><span><i style="background:#3e3e40"></i>Valor FIPE</span><span><i style="background:#dc2626"></i>Variação anual (%)</span></div>' + s;
     }
     return secao("recall", "Histórico FIPE", corpo, { classe: "quebra" });
   }
@@ -820,12 +820,12 @@ export const MODEL_HTML_TEMPLATE = `
         h.push(fipeSecao(d.historicoFipe));
       }
 
-      h.push((s.qrCode ? '<div class="spec-validacao"><img src="' + esc(s.qrCode) + '" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA OLHO NO DOC</b><br><small>Escaneie o QR Code para conferir os dados básicos e a autenticidade desta consulta.</small>' + (s.validationUrl ? '<br><small>' + esc(s.validationUrl) + '</small>' : '') + '</div></div>' : '') +
+      h.push((s.qrCode ? '<div class="spec-validacao"><img src="' + esc(s.qrCode) + '" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA CONSULTA GLEEGO</b><br><small>Escaneie o QR Code para conferir os dados básicos e a autenticidade desta consulta.</small>' + (s.validationUrl ? '<br><small>' + esc(s.validationUrl) + '</small>' : '') + '</div></div>' : '') +
         '<div class="spec-selos"><span class="selo">✓ QUALIDADE GARANTIDA</span><span class="selo">🔒 SITE SEGURO</span></div>' +
-        '<div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ 69.283.015/0001-00</small></div>' +
+        '<div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</small></div>' +
         '<div class="avisos"><h3>Avisos legais</h3>' +
         '<p>As informações contidas nesta consulta são confidenciais e destinadas exclusivamente ao solicitante da pesquisa ' + (c.clienteNome ? '(' + esc(c.clienteNome) + (c.clienteCnpj ? ' — CNPJ ' + esc(c.clienteCnpj) : '') + ')' : '') + ', para fins legítimos de análise, prevenção à fraude, verificação de procedência veicular e apoio em negociações, sendo vedada sua utilização em desacordo com a legislação vigente.</p>' +
-        '<p>A Olho no Doc limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
+        '<p>A Consulta Gleego limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
         '<p>As informações apresentadas possuem caráter exclusivamente informativo e auxiliar, não devendo ser consideradas como único fator decisivo para compra, venda, financiamento, vistoria, transferência ou qualquer outra negociação.</p>' +
         '<p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais, especialmente DETRAN, SENATRAN, instituições financeiras, seguradoras e demais entidades responsáveis.</p>' +
         '</div>');
@@ -1004,7 +1004,7 @@ export const MODEL_HTML_TEMPLATE = `
 
     h.push('<div class="avisos"><h3>Avisos legais</h3>' +
       '<p>As informações contidas nesta consulta são confidenciais e destinadas exclusivamente ao solicitante da pesquisa, para fins legítimos de análise, prevenção à fraude, verificação de procedência veicular e apoio em negociações, sendo vedada sua utilização em desacordo com a legislação vigente.</p>' +
-      '<p>A Olho no Doc limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
+      '<p>A Consulta Gleego limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
       '<p>As informações apresentadas possuem caráter exclusivamente informativo e auxiliar, não devendo ser consideradas como único fator decisivo para compra, venda, financiamento, vistoria, transferência ou qualquer outra negociação.</p>' +
       '<p>Para veículos registrados em outros estados, podem existir restrições, débitos, bloqueios, sinistros, gravames ou demais apontamentos que somente constem no prontuário oficial no momento da efetiva transferência ou atualização cadastral.</p>' +
       '<p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais, especialmente DETRAN, SENATRAN, instituições financeiras, seguradoras e demais entidades responsáveis.</p>' +

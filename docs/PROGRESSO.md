@@ -1,4 +1,4 @@
-# Olho no Doc — Progresso do projeto
+# Consulta Gleego — Progresso do projeto
 
 > Documento de controle do projeto. Atualizar este arquivo ao concluir cada tela, API ou integração. **Interface visual não significa fluxo pronto**: uma tela só é funcional quando possui fonte real, autorização, estados, validação, persistência e verificação end-to-end.
 
@@ -25,7 +25,7 @@
 
 ## Base existente
 
-- ✅ Autenticação por senha/e-mail, sessão em cookie `olhonodoc_session`: `lib/auth.ts`, `app/api/auth/*`.
+- ✅ Autenticação por senha/e-mail, sessão em cookie `consultagleego_session`: `lib/auth.ts`, `app/api/auth/*`.
 - ✅ Prisma/PostgreSQL e modelos centrais: `User`, `AuthCode`, `Session`, `Product`, `Customer`, `Order`, `Coupon`, `CouponAssignment`, `CouponRedemption`, `VehicleQuery`, `Article`, `FaqEntry`, `MarketingCampaign`, `Setting`, `HomeSection`.
 - ✅ Componentes públicos: `components/site.tsx`, `components/legal.tsx`, `components/page-blocks.tsx`.
 - ✅ Componentes admin: `components/admin-shell.tsx`, `components/admin-primitives.tsx`, `components/admin-panel.tsx`.

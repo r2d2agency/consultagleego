@@ -1,6 +1,6 @@
-# Olho no Doc — Documentação de Desenvolvimento
+# Consulta Gleego — Documentação de Desenvolvimento
 
-Documentação técnica da plataforma **Olho no Doc** (venda de consultas e laudos veiculares), entregue junto com o código-fonte. Descreve a arquitetura, a instalação, a configuração, as integrações externas, o modelo de dados, os fluxos de negócio e a operação em produção.
+Documentação técnica da plataforma **Consulta Gleego** (venda de consultas e laudos veiculares), entregue junto com o código-fonte. Descreve a arquitetura, a instalação, a configuração, as integrações externas, o modelo de dados, os fluxos de negócio e a operação em produção.
 
 > Versão do documento: dezembro de 2026. Referência de código: branch `main`.
 
@@ -37,7 +37,7 @@ Documentação técnica da plataforma **Olho no Doc** (venda de consultas e laud
 
 ## 1. Visão geral
 
-O Olho no Doc é uma aplicação web que:
+A Consulta Gleego é uma aplicação web que:
 
 - apresenta o catálogo de consultas veiculares (site público, blog, FAQ, páginas institucionais);
 - permite ao cliente criar conta, informar placa/chassi, aplicar cupom e pagar (Pix, boleto ou cartão);
@@ -126,7 +126,6 @@ prisma/
   create-admin.ts          Criação do primeiro SUPERADMIN
 scripts/                   Scripts de manutenção (PDFs)
 public/                    Arquivos estáticos (logo, selos, ícones do laudo)
-middleware.ts              Redireciona o domínio .com.br para o canônico
 Dockerfile, docker-entrypoint.sh, .dockerignore
 docs/                      Documentação (este arquivo e procedimentos)
 ```
@@ -181,7 +180,7 @@ O projeto não tem suíte de testes automatizados. A verificação mínima antes
 | `DATABASE_URL` | Sim | Conexão PostgreSQL. Sem ela o site público sobe, mas a API de banco fica indisponível. |
 | `SMTP_ENCRYPTION_KEY` | Sim | Chave (mín. 32 caracteres) usada em AES-256-GCM para criptografar **todos os segredos gravados no banco**: senha SMTP, credenciais do Mercado Pago e Asaas e senha da Company Conferi. **Trocar essa chave invalida os segredos já salvos**: eles precisam ser cadastrados de novo no admin. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Sim* | SMTP para e-mails. *Também podem ser configurados no admin (`email.smtp`). |
-| `EMAIL_FROM` | Sim | Remetente, ex.: `Olho no Doc <no-reply@dominio.com>`. |
+| `EMAIL_FROM` | Sim | Remetente, ex.: `Consulta Gleego <no-reply@dominio.com>`. |
 | `NEXT_PUBLIC_SITE_URL` / `SITE_URL` | Sim | URL canônica (links de e-mail, sitemap, redirecionamento de domínio). Também são lidas `NEXT_PUBLIC_APP_URL` e `APP_URL` como alternativas. |
 | `MERCADO_PAGO_WEBHOOK_SECRET` | Recomendada | Segredo da assinatura do webhook do Mercado Pago. Tem precedência sobre o valor salvo em Integrações. |
 | `TURNSTILE_SECRET_KEY` | Recomendada | Chave privada do Cloudflare Turnstile. A site key pública fica no admin. |
@@ -223,7 +222,7 @@ Arquivo: `prisma/schema.prisma`. Principais entidades:
 | Model | Função |
 |-------|--------|
 | `User` | Conta de acesso. `role`: `CUSTOMER`, `ADMIN`, `SUPERADMIN`; `adminAccessLevel`: `OPERATIONAL` ou `ADMINISTRATIVE`. |
-| `Session`, `AuthCode` | Sessões (cookie `olhonodoc_session`, 30 dias) e códigos de verificação/OTP. |
+| `Session`, `AuthCode` | Sessões (cookie `consultagleego_session`, 30 dias) e códigos de verificação/OTP. |
 | `Customer` | Dados de cobrança do cliente (nome, e-mail, CPF, telefone, endereço). |
 | `Product` | Consulta à venda: preço, promoção, destaque, ordem, SEO e vínculo com o fornecedor (`providerProduct`, `providerEndpointKey`, `providerInputType`). |
 | `Order` | Pedido: placa/chassi, produto, cliente, cupom, valores, aceite legal (data, versão, IP), bonificação. Status: `PENDING` → `PAID` → `COMPLETED` (ou `CANCELLED`). |
@@ -246,7 +245,7 @@ Status da consulta (`CompanyQueryStatus`): `SUBMITTED`, `PROCESSING`, `IN_ANALYS
 ## 8. Autenticação e permissões
 
 - **Clientes:** cadastro (`/api/auth/register`, `/api/auth/quick-register`), login com e-mail e senha (`/api/auth/login`), login por código enviado por e-mail (`/api/auth/request-code` + `/api/auth/verify-code`) e recuperação de senha (`forgot-password`/`reset-password`).
-- **Sessão:** cookie `olhonodoc_session`, validade de 30 dias, lido por `getCurrentUser()` em `lib/auth.ts`. Senhas usam `scrypt` com salt.
+- **Sessão:** cookie `consultagleego_session`, validade de 30 dias, lido por `getCurrentUser()` em `lib/auth.ts`. Senhas usam `scrypt` com salt.
 - **Admin:** e-mail e senha. O primeiro SUPERADMIN é criado com `npm run db:create-admin`; os demais pelo próprio painel (Usuários).
 
 Guards em `lib/auth.ts` (sempre verificados no servidor, nunca confiar no papel enviado pelo navegador):
@@ -421,7 +420,6 @@ No admin, **Pedidos → Ver histórico** (ou **Pagamentos → Ver histórico**) 
 - Catálogo: `data/products.ts` (fallback) + tabela `Product`. Ordem e destaque editáveis no admin.
 - Blog, FAQ, páginas institucionais (sobre, termos, privacidade, reembolso, cookies) editáveis pelo admin.
 - SEO: `app/sitemap.ts`, `app/robots.ts`, metadados padrão (`seo.defaults`), redirecionamentos 301 (`SeoRedirect`) e scripts/pixels (`seo.scripts`, injetados por `components/tracking-scripts.tsx`).
-- `middleware.ts` redireciona `olhonodoc.com.br` para o domínio canônico (`SITE_URL`).
 - Banner de cookies (`components/cookie-consent.tsx`) e botão flutuante de WhatsApp.
 - Imagens externas precisam estar em `images.remotePatterns` (`next.config.mjs`); uploads locais do admin usam data URLs com limite de tamanho e tipo.
 

@@ -7,7 +7,7 @@ export type InstitutionalPageKey = 'termos' | 'privacidade' | 'cookies' | 'reemb
 export const DEFAULT_PAGES: Record<InstitutionalPageKey, { title: string; content: string }> = {
   termos: {
     title: 'Termos de Uso',
-    content: `<h2>1. Aceite dos termos</h2><p>Ao acessar e utilizar os serviços da Olho no Doc, você concorda com estes Termos de Uso. Se não concordar, não utilize a plataforma.</p><h2>2. Natureza das informações</h2><p>As consultas reunem e organizam informações obtidas em bases públicas e privadas disponíveis na data da pesquisa. Os dados têm caráter informativo e auxiliar.</p><h2>3. Uso adequado</h2><p>É vedado utilizar as informações para fins ilícitos, em desacordo com a legislação vigente ou que viole direitos de terceiros.</p><h2>4. Responsabilidade</h2><p>A Olho no Doc não substitui a verificação junto aos órgãos oficiais e não garante aprovação de seguros, financiamentos ou negociações.</p><h2>5. Contato</h2><p>Dúvidas podem ser enviadas pela página de contato do site.</p>`,
+    content: `<h2>1. Aceite dos termos</h2><p>Ao acessar e utilizar os serviços da Consulta Gleego, você concorda com estes Termos de Uso. Se não concordar, não utilize a plataforma.</p><h2>2. Natureza das informações</h2><p>As consultas reunem e organizam informações obtidas em bases públicas e privadas disponíveis na data da pesquisa. Os dados têm caráter informativo e auxiliar.</p><h2>3. Uso adequado</h2><p>É vedado utilizar as informações para fins ilícitos, em desacordo com a legislação vigente ou que viole direitos de terceiros.</p><h2>4. Responsabilidade</h2><p>A Consulta Gleego não substitui a verificação junto aos órgãos oficiais e não garante aprovação de seguros, financiamentos ou negociações.</p><h2>5. Contato</h2><p>Dúvidas podem ser enviadas pela página de contato do site.</p>`,
   },
   privacidade: {
     title: 'Política de Privacidade',
@@ -22,8 +22,8 @@ export const DEFAULT_PAGES: Record<InstitutionalPageKey, { title: string; conten
     content: `<h2>1. Solicitação</h2><p>Se você teve algum problema com uma consulta contratada, entre em contato pelo canal de atendimento informando seu e-mail e o número do pedido.</p><h2>2. Análise</h2><p>A solicitação será analisada conforme o motivo apresentado e o status da consulta. Consultas já entregues e com acesso ao relatório liberado podem não ser elegíveis.</p><h2>3. Reembolso</h2><p>Quando aprovado, o reembolso é feito na forma de pagamento original, no prazo informado pela instituição financeira ou operador de pagamento.</p><h2>4. Contato</h2><p>Use a página de contato do site para solicitar a análise do seu pedido.</p>`,
   },
   sobre: {
-    title: 'Sobre a Olho no Doc',
-    content: `<h2>Nossa proposta</h2><p>A Olho no Doc ajuda você a decidir com mais segurança antes de comprar, vender ou negociar um veículo. Reunimos informações de bases públicas e privadas em relatórios claros e objetivos.</p><h2>Como funciona</h2><p>Você informa a placa, escolhe a consulta adequada e recebe um laudo organizado com os principais apontamentos do veículo.</p><h2>Compromisso</h2><p>Tratamos seus dados com segurança e apresentamos as informações de forma transparente, sem substituir a verificação oficial junto aos órgãos competentes.</p>`,
+    title: 'Sobre a Consulta Gleego',
+    content: `<h2>Nossa proposta</h2><p>A Consulta Gleego ajuda você a decidir com mais segurança antes de comprar, vender ou negociar um veículo. Reunimos informações de bases públicas e privadas em relatórios claros e objetivos.</p><h2>Como funciona</h2><p>Você informa a placa, escolhe a consulta adequada e recebe um laudo organizado com os principais apontamentos do veículo.</p><h2>Compromisso</h2><p>Tratamos seus dados com segurança e apresentamos as informações de forma transparente, sem substituir a verificação oficial junto aos órgãos competentes.</p>`,
   },
 };
 

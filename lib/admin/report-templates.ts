@@ -5,7 +5,7 @@ import { HYBRID_HTML_TEMPLATE } from '@/lib/gold-report-template-hibrido';
 const LIST_KEY = 'report.templates';
 const ACTIVE_KEY = 'report.activeTemplate';
 /** Versão do layout do template padrão. Incrementar ao alterar MODEL_HTML_TEMPLATE. */
-const TEMPLATE_VERSION = '2026-12-02-leilao-destaque-v24';
+const TEMPLATE_VERSION = '2026-12-13-consulta-gleego-v25';
 const VERSION_KEY = 'report.templateVersion';
 
 export type ReportTemplate = { id: string; name: string; html: string; updatedAt: string };
@@ -13,7 +13,7 @@ export type ReportTemplate = { id: string; name: string; html: string; updatedAt
 export const DEFAULT_TEMPLATES: ReportTemplate[] = [
   { id: 'gold-classic', name: 'Gold Clássico', html: MODEL_HTML_TEMPLATE, updatedAt: new Date().toISOString() },
   { id: 'laudo-hibrido', name: 'Laudo Híbrido', html: HYBRID_HTML_TEMPLATE, updatedAt: new Date().toISOString() },
-  { id: 'gold-dark', name: 'Gold Escuro', html: MODEL_HTML_TEMPLATE.replace('--azul:#1e3a8a', '--azul:#0f172a').replace('--azul-claro:#2563eb', '--azul-claro:#1e293b'), updatedAt: new Date().toISOString() },
+  { id: 'gold-dark', name: 'Gold Escuro', html: MODEL_HTML_TEMPLATE.replace('--azul:#3e3e40', '--azul:#1f1f21'), updatedAt: new Date().toISOString() },
   { id: 'gold-minimal', name: 'Gold Minimal', html: MODEL_HTML_TEMPLATE.replace('font-size:12px', 'font-size:11px'), updatedAt: new Date().toISOString() },
 ];
 
@@ -72,7 +72,7 @@ async function ensureTemplateVersion() {
     // Todos os layouts novos (Gold, Essencial, CSV, avisos) dependem do bloco
     // d.spec. Templates sem esse suporte — inclusive o Híbrido antigo — não
     // renderizam nada desses dados, então voltamos ao padrão automaticamente.
-    if (active && (!active.html.includes('d.spec') || !active.html.includes('s.essencial') || !active.html.includes('CONSTA CERTIFICADO DE SEGURANÇA VEICULAR') || !active.html.includes('69.283.015/0001-00') || active.html.includes('d{2}/d'))) await setActiveTemplateId(DEFAULT_TEMPLATES[0].id);
+    if (active && (!active.html.includes('d.spec') || !active.html.includes('s.essencial') || !active.html.includes('CONSTA CERTIFICADO DE SEGURANÇA VEICULAR') || !active.html.includes('54.609.030/0001-29') || active.html.includes('d{2}/d'))) await setActiveTemplateId(DEFAULT_TEMPLATES[0].id);
     await prisma.setting.upsert({ where: { key: VERSION_KEY }, create: { key: VERSION_KEY, value: TEMPLATE_VERSION }, update: { value: TEMPLATE_VERSION } });
   } catch { /* segue com o que estiver salvo */ }
 }

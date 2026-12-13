@@ -21,13 +21,13 @@ export function Header() {
     } catch { setAuthOpen(true); }
   }
   return <header className="site-header"><div className="header-inner">
-    <Link href="/" className="brand" aria-label="Olho no Doc"><Image src="/logo-olho-no-doc.png" alt="Olho no Doc — Sua tranquilidade é nosso foco" width={919} height={637} priority/></Link>
+    <Link href="/" className="brand" aria-label="Consulta Gleego"><Image src="/logo-consulta-gleego.png" alt="Consulta Gleego — Sua tranquilidade é nosso foco" width={1304} height={872} priority/></Link>
     <nav className="desktop-nav"><Link href="/" className="nav-home"><Home size={14}/> Início</Link><details className="nav-dropdown"><summary>Consultas <ChevronDown size={14}/></summary><div className="nav-dropdown-menu">{['consulta-premium','consulta-essencial','roubo-furto','dados-veiculo','financiamento'].map((slug) => <Link key={slug} href={`/consultas/${slug}`}>{slug === 'roubo-furto' ? 'Roubo e furto' : slug === 'dados-veiculo' ? 'Dados do veículo' : slug === 'consulta-premium' ? 'Consulta Premium' : slug === 'consulta-essencial' ? 'Consulta Essencial' : 'Financiamento'}</Link>)}<Link href="/consultas">Ver todas as consultas <ArrowRight size={14}/></Link></div></details><Link href="/como-funciona">Como funciona</Link><Link href="/exemplo-relatorio">Relatório</Link><Link href="/precos">Preços</Link><Link href="/sobre">Sobre</Link><Link href="/blog">Conteúdos</Link></nav>
     <div className="header-actions"><button className="login-link" type="button" onClick={() => void goAccount()}>Minha conta</button><Link className="button button-small" href="/consultas">Consultar placa <ArrowRight size={15}/></Link><button className="menu-button" aria-label="Abrir menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button></div>
   </div>{open && <nav className="mobile-nav"><Link href="/"><Home size={15}/> Início</Link><Link href="/consultas">Consultas</Link><Link href="/como-funciona">Como funciona</Link><Link href="/exemplo-relatorio">Exemplo de relatório</Link><Link href="/precos">Preços</Link><Link href="/sobre">Sobre</Link><Link href="/blog">Conteúdos</Link><button type="button" onClick={() => void goAccount()}>Minha conta</button></nav>}<AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={() => { window.location.href = '/minha-conta'; }} /></header>;
 }
 
-export function Footer() { return <footer className="footer"><div className="footer-top"><div><Link href="/" className="brand brand-light"><img src="/logo-olho-no-doc.png" alt="Olho no Doc" style={{height:34,width:"auto"}}/></Link><p>Informação para você decidir melhor<br/>antes de comprar um veículo.</p></div><div className="footer-links"><div><strong>Consultas</strong><Link href="/consultas/consulta-premium">Consulta Premium</Link><Link href="/consultas/consulta-essencial">Consulta Essencial</Link><Link href="/comparar-consultas">Comparar consultas</Link></div><div><strong>Institucional</strong><Link href="/como-funciona">Como funciona</Link><Link href="/sobre">Sobre</Link><Link href="/faq">FAQ</Link><Link href="/contato">Contato</Link></div><div><strong>Conteúdos</strong><Link href="/blog">Blog</Link><Link href="/exemplo-relatorio">Exemplo de relatório</Link><Link href="/termos-de-uso">Termos de uso</Link><Link href="/politica-de-privacidade">Privacidade</Link></div></div></div><div className="footer-bottom"><span>© 2026 Olho no Doc · Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ 69.283.015/0001-00</span><span>Consulte antes de comprar.</span></div></footer>; }
+export function Footer() { return <footer className="footer"><div className="footer-top"><div><Link href="/" className="brand brand-light"><img src="/logo-consulta-gleego.png" alt="Consulta Gleego" style={{height:34,width:"auto"}}/></Link><p>Informação para você decidir melhor<br/>antes de comprar um veículo.</p></div><div className="footer-links"><div><strong>Consultas</strong><Link href="/consultas/consulta-premium">Consulta Premium</Link><Link href="/consultas/consulta-essencial">Consulta Essencial</Link><Link href="/comparar-consultas">Comparar consultas</Link></div><div><strong>Institucional</strong><Link href="/como-funciona">Como funciona</Link><Link href="/sobre">Sobre</Link><Link href="/faq">FAQ</Link><Link href="/contato">Contato</Link></div><div><strong>Conteúdos</strong><Link href="/blog">Blog</Link><Link href="/exemplo-relatorio">Exemplo de relatório</Link><Link href="/termos-de-uso">Termos de uso</Link><Link href="/politica-de-privacidade">Privacidade</Link></div></div></div><div className="footer-bottom"><span>© 2026 Consulta Gleego · R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</span><span>Consulte antes de comprar.</span></div></footer>; }
 
 export function PlateInput({ dark = false }: { dark?: boolean }) {
   const [plate, setPlate] = useState('');
@@ -121,7 +121,7 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
     setHasSearched(false);
     captureAttribution();
     trackEvent('plate_submitted', { plate: normalized });
-    try { localStorage.setItem('olhonodoc_plate', normalized); } catch {}
+    try { localStorage.setItem('consultagleego_plate', normalized); } catch {}
     setLoading(true);
     try {
       const recaptchaToken = await getRecaptchaToken();
@@ -205,7 +205,7 @@ export function ProductCard({ product, featured = false }: { product: CatalogPro
   const features = product.features || [];
   return <article className={`product-card ${featured ? 'featured' : ''}`}>
     {featured && <div className="featured-label">Mais completa</div>}
-    <div className="product-card-top"><span className="eyebrow"><ShieldCheck size={14}/> CONSULTA OLHO NO DOC</span></div>
+    <div className="product-card-top"><span className="eyebrow"><ShieldCheck size={14}/> CONSULTA GLEEGO</span></div>
     <h3>{product.shortName || product.name}</h3>
     <p>{product.description}</p>
     <Link className="product-card-request" href={`/consultas/${product.slug}`}>CONSULTAR AGORA</Link>
@@ -231,6 +231,6 @@ export function FAQ({ items }: { items: { q: string; a: string }[] }) {
   </>;
 }
 
-export function ReportPreview() { return <div className="report-shell"><div className="report-top"><span className="report-brand">olho<span>no</span>doc</span><span className="report-status"><span/> Consulta encontrada</span></div><div className="report-vehicle"><div><span className="eyebrow">Veículo consultado</span><h3>ABC1D23</h3><p>SUV demonstrativo · 2021/2022</p></div><span className="report-chip">DADOS DEMONSTRATIVOS</span></div><div className="report-grid">{[['Dados cadastrais','OK','ok'],['Roubo e furto','OK','ok'],['Leilão','Nenhum apontamento','ok'],['Restrições','Atenção','warn'],['Financiamento','Ver detalhes','neutral'],['Sinistro','Não informado','neutral']].map(([name, status, tone]) => <div className="report-row" key={name}><span>{name}</span><strong className={tone}>{status}</strong></div>)}</div></div>; }
+export function ReportPreview() { return <div className="report-shell"><div className="report-top"><span className="report-brand">consulta<span>gleego</span></span><span className="report-status"><span/> Consulta encontrada</span></div><div className="report-vehicle"><div><span className="eyebrow">Veículo consultado</span><h3>ABC1D23</h3><p>SUV demonstrativo · 2021/2022</p></div><span className="report-chip">DADOS DEMONSTRATIVOS</span></div><div className="report-grid">{[['Dados cadastrais','OK','ok'],['Roubo e furto','OK','ok'],['Leilão','Nenhum apontamento','ok'],['Restrições','Atenção','warn'],['Financiamento','Ver detalhes','neutral'],['Sinistro','Não informado','neutral']].map(([name, status, tone]) => <div className="report-row" key={name}><span>{name}</span><strong className={tone}>{status}</strong></div>)}</div></div>; }
 
 export function SearchBar() { return <div className="search-bar"><Search size={18}/><input placeholder="Busque uma dúvida ou assunto"/><span>⌘ K</span></div>; }

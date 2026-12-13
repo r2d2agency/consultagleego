@@ -46,7 +46,7 @@ const comparisonMatrix: Record<string, string[]> = {
 export function Comparison({ products }: { products: CatalogProduct[] }) {
   const rows = comparisonRows;
   const cols = `minmax(170px,1.4fr) repeat(${products.length},minmax(0,1fr))`;
-  return <><PageHero eyebrow="Escolha com contexto" title="Encontre a consulta ideal para o que você precisa verificar." description="Compare as opções do Olho no Doc e escolha o nível de informação que faz sentido para sua decisão."/>
+  return <><PageHero eyebrow="Escolha com contexto" title="Encontre a consulta ideal para o que você precisa verificar." description="Compare as opções da Consulta Gleego e escolha o nível de informação que faz sentido para sua decisão."/>
     <section className="section comparison-section"><div className="comparison-table">
       <div className="comparison-head" style={{ gridTemplateColumns: cols }}><span>O que você verifica</span>{products.map((product) => <strong key={product.slug} className={product.featured ? 'featured' : ''}>{product.shortName}<small>{product.price}</small></strong>)}</div>
       {rows.map((row) => <div className="comparison-row" key={row} style={{ gridTemplateColumns: cols }}><span>{row}</span>{products.map((product) => {

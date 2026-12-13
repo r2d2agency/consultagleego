@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { requireSuperadmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { companyInfo } from '@/lib/company-info';
 
 const KEY = 'site.footer';
 const defaults = {
   description: 'Informação para você decidir melhor antes de comprar um veículo.',
-  copyright: '© 2026 Olho no Doc.',
-  address: '',
+  copyright: '© 2026 Consulta Gleego.',
+  address: companyInfo.address,
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' },
   columns: [
     { title: 'Consultas', links: [{ label: 'Consulta Premium', href: '/consultas/consulta-premium' }, { label: 'Consulta Essencial', href: '/consultas/consulta-essencial' }, { label: 'Comparar consultas', href: '/comparar-consultas' }] },
@@ -20,7 +21,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 403 });
   const row = await prisma.setting.findUnique({ where: { key: KEY } });
   const stored = row?.value as Record<string, any> | undefined;
-  return NextResponse.json({ ...defaults, ...stored, social: { ...defaults.social, ...(stored?.social || {}) } });
+  return NextResponse.json({ ...defaults, ...stored, address: stored?.address || defaults.address, social: { ...defaults.social, ...(stored?.social || {}) } });
 }
 
 export async function PUT(request: Request) {

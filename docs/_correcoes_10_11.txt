@@ -2,22 +2,22 @@
 
 CORREÇÃO – RETORNO DE BIN INDISPONÍVEL
 
-Na consulta da Olho no Doc, o sistema está retornando a informação "BIN INDISPONÍVEL". No entanto, ao realizar a mesma pesquisa na Company, foi possível identificar que houve retorno das informações da BIN.
+Na consulta da Consulta Gleego, o sistema está retornando a informação "BIN INDISPONÍVEL". No entanto, ao realizar a mesma pesquisa na Company, foi possível identificar que houve retorno das informações da BIN.
 
-Correção solicitada: verificar a integração e o tratamento do retorno da API da BIN, pois a informação disponibilizada pela Company não está sendo refletida corretamente na Olho no Doc.
+Correção solicitada: verificar a integração e o tratamento do retorno da API da BIN, pois a informação disponibilizada pela Company não está sendo refletida corretamente na Consulta Gleego.
 
-Ajustar para que, sempre que a Company disponibilizar o retorno da BIN, as informações sejam apresentadas normalmente na Olho no Doc, evitando que o sistema informe incorretamente que a BIN está indisponível.
+Ajustar para que, sempre que a Company disponibilizar o retorno da BIN, as informações sejam apresentadas normalmente na Consulta Gleego, evitando que o sistema informe incorretamente que a BIN está indisponível.
 
-PRINT OLHO NO DOC: 
+PRINT CONSULTA GLEEGO: 
 
 PRINT COMPANY: 
 
 
 CORREÇÃO – EXIBIÇÃO DOS DADOS DA BASE ESTADUAL
-É necessário ajustar a configuração dos dados retornados pela Base Estadual para que sejam exibidos corretamente na consulta da Olho no Doc.
+É necessário ajustar a configuração dos dados retornados pela Base Estadual para que sejam exibidos corretamente na consulta da Consulta Gleego.
 Atualmente, o campo de exibição está muito grande e acaba cortando parte das informações retornadas pela base, impedindo a visualização completa dos dados.
-Correção solicitada: Ajustar o dimensionamento e a configuração do campo de exibição para que todas as informações da Base Estadual apareçam integralmente na consulta da Olho no Doc, sem cortes ou perda de conteúdo.
-PRINT OLHO NO DOC: 
+Correção solicitada: Ajustar o dimensionamento e a configuração do campo de exibição para que todas as informações da Base Estadual apareçam integralmente na consulta da Consulta Gleego, sem cortes ou perda de conteúdo.
+PRINT CONSULTA GLEEGO: 
 
 PRINT COMPANY: 
 
@@ -25,22 +25,22 @@ PRINT COMPANY:
 
 CORREÇÃO – EXIBIÇÃO DE DÉBITOS E MULTAS
 
-No campo Débitos e Multas, a consulta da Olho no Doc está apresentando apenas as multas, deixando de exibir os demais débitos identificados na pesquisa da Company.
-Correção solicitada: Ajustar a integração e a configuração do campo para que todos os débitos retornados pela pesquisa da Company sejam refletidos corretamente na Olho no Doc, incluindo multas e demais débitos do veículo, garantindo que as informações apresentadas estejam completas e correspondam ao retorno da base consultada.
-PRINT OLHO NO DOC: 
+No campo Débitos e Multas, a consulta da Consulta Gleego está apresentando apenas as multas, deixando de exibir os demais débitos identificados na pesquisa da Company.
+Correção solicitada: Ajustar a integração e a configuração do campo para que todos os débitos retornados pela pesquisa da Company sejam refletidos corretamente na Consulta Gleego, incluindo multas e demais débitos do veículo, garantindo que as informações apresentadas estejam completas e correspondam ao retorno da base consultada.
+PRINT CONSULTA GLEEGO: 
 
 PRINT COMPANY: 
 
 
 
 CORREÇÃO – CAMPO GRAVAME
-No campo Gravame, a visualização da consulta da Olho no Doc está apresentando informações que não devem ser exibidas, conforme destacado em amarelo no print encaminhado.
-Correção solicitada:Ocultar, na visualização da consulta da Olho no Doc, as informações destacadas em amarelo no campo Gravame, mantendo a exibição dos demais dados normalmente.
-PRINT OLHO NO DOC: 
+No campo Gravame, a visualização da consulta da Consulta Gleego está apresentando informações que não devem ser exibidas, conforme destacado em amarelo no print encaminhado.
+Correção solicitada:Ocultar, na visualização da consulta da Consulta Gleego, as informações destacadas em amarelo no campo Gravame, mantendo a exibição dos demais dados normalmente.
+PRINT CONSULTA GLEEGO: 
 
 
 CORREÇÃO – CAMPO RESTRIÇÕES E OUTRAS INFORMAÇÕES
-As informações apresentadas no campo Restrições e Outras Informações da Olho no Doc não estão sendo refletidas corretamente em comparação com a pesquisa da Company. Além disso, há problemas de formatação e escrita, como ausência de espaços entre as palavras e frases iniciadas com letras minúsculas.
+As informações apresentadas no campo Restrições e Outras Informações da Consulta Gleego não estão sendo refletidas corretamente em comparação com a pesquisa da Company. Além disso, há problemas de formatação e escrita, como ausência de espaços entre as palavras e frases iniciadas com letras minúsculas.
 Correção solicitada:
 Ajustar o campo para que as informações sejam reproduzidas exatamente conforme o retorno da pesquisa da Company, preservando o conteúdo original e corrigindo a formatação textual, garantindo:
 Espaçamento correto entre as palavras;
@@ -48,7 +48,7 @@ Separação adequada das frases;
 Início das frases com letra maiúscula;
 Apresentação organizada e de fácil leitura.
 O ajuste deve ser aplicado tanto na visualização da consulta quanto no PDF, garantindo a padronização das informações.
-PRINT OLHO NO DOC: 
+PRINT CONSULTA GLEEGO: 
 
 
 PRINT COMPANY: 
@@ -78,46 +78,46 @@ Incluir no relatório um botão de "Imprimir", permitindo que o usuário gere o 
 
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO COMPARATIVOS DE COMPONENTES
-O campo Comparativos de Componentes não está sendo apresentado na pesquisa da Olho no Doc, embora conste normalmente no resultado da pesquisa da Company.
+O campo Comparativos de Componentes não está sendo apresentado na pesquisa da Consulta Gleego, embora conste normalmente no resultado da pesquisa da Company.
 Correção solicitada:
-Verificar a integração e ajustar a exibição para que as informações do campo Comparativos de Componentes sejam refletidas corretamente na consulta da Olho no Doc, conforme o retorno da Company.
+Verificar a integração e ajustar a exibição para que as informações do campo Comparativos de Componentes sejam refletidas corretamente na consulta da Consulta Gleego, conforme o retorno da Company.
 PRINT COMPANY: 
 
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO INFORMAÇÕES COMPLEMENTARES
 Problema identificado:
-O campo Informações Complementares não está sendo apresentado na pesquisa da Olho no Doc, embora conste normalmente no resultado da pesquisa da Company.
+O campo Informações Complementares não está sendo apresentado na pesquisa da Consulta Gleego, embora conste normalmente no resultado da pesquisa da Company.
 Correção solicitada:
-Verificar a integração e ajustar a exibição para que as informações do campo Informações Complementares sejam refletidas corretamente na consulta da Olho no Doc, conforme o retorno da Company, garantindo que nenhum dado seja omitido.
+Verificar a integração e ajustar a exibição para que as informações do campo Informações Complementares sejam refletidas corretamente na consulta da Consulta Gleego, conforme o retorno da Company, garantindo que nenhum dado seja omitido.
 
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO DUPLICIDADE DE MOTOR
 Problema identificado:
-O campo Duplicidade de Motor não está sendo apresentado na pesquisa da Olho no Doc.
+O campo Duplicidade de Motor não está sendo apresentado na pesquisa da Consulta Gleego.
 Correção solicitada:
-Verificar a integração e ajustar a exibição para que o campo Duplicidade de Motor seja apresentado corretamente na consulta da Olho no Doc, conforme as informações retornadas pela pesquisa da Company.
+Verificar a integração e ajustar a exibição para que o campo Duplicidade de Motor seja apresentado corretamente na consulta da Consulta Gleego, conforme as informações retornadas pela pesquisa da Company.
 PRINT COMPANY: 
 
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO CSV
 Problema identificado:
-O campo CSV não está sendo apresentado na pesquisa da Olho no Doc, embora conste no resultado da pesquisa da Company.
+O campo CSV não está sendo apresentado na pesquisa da Consulta Gleego, embora conste no resultado da pesquisa da Company.
 Correção solicitada:
-Verificar a integração e ajustar a exibição para que as informações do campo CSV sejam refletidas corretamente na consulta da Olho no Doc, conforme o retorno da Company.
+Verificar a integração e ajustar a exibição para que as informações do campo CSV sejam refletidas corretamente na consulta da Consulta Gleego, conforme o retorno da Company.
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO DETALHAMENTO NO RENAJUD
 Problema identificado:
-O campo Detalhamento, dentro da seção Renajud, não está sendo apresentado na pesquisa da Olho no Doc, embora conste no resultado da pesquisa da Company.
+O campo Detalhamento, dentro da seção Renajud, não está sendo apresentado na pesquisa da Consulta Gleego, embora conste no resultado da pesquisa da Company.
 Correção solicitada:
-Ajustar a integração e a exibição para que as informações do campo Detalhamento no Renajud sejam refletidas corretamente na consulta da Olho no Doc, conforme o retorno da Company.
+Ajustar a integração e a exibição para que as informações do campo Detalhamento no Renajud sejam refletidas corretamente na consulta da Consulta Gleego, conforme o retorno da Company.
 
 PRINT COMPANY: 
 
 CORREÇÃO – EXIBIÇÃO DO CAMPO HISTÓRICO FIPE
 Problema identificado:
-O campo Histórico FIPE não está sendo apresentado na pesquisa da Olho no Doc, embora conste no resultado da pesquisa da Company.
+O campo Histórico FIPE não está sendo apresentado na pesquisa da Consulta Gleego, embora conste no resultado da pesquisa da Company.
 Correção solicitada:
-Ajustar a integração e a exibição para que as informações do campo Histórico FIPE sejam refletidas corretamente na consulta da Olho no Doc, conforme o retorno da Company.
+Ajustar a integração e a exibição para que as informações do campo Histórico FIPE sejam refletidas corretamente na consulta da Consulta Gleego, conforme o retorno da Company.
 PRINT COMPANY: 
 
 
@@ -142,11 +142,11 @@ Garantir que os alertas exibidos no topo da consulta correspondam exatamente às
 
 CORREÇÃO – CAMPO INDÍCIO DE SINISTRO
 Problema identificado:
-O campo Indício de Sinistro está apresentando uma informação positiva na consulta da Olho no Doc, porém, ao verificar a pesquisa original da Company, constatamos que não houve retorno dessa informação. Portanto, a Olho no Doc está refletindo um resultado incorreto.
+O campo Indício de Sinistro está apresentando uma informação positiva na consulta da Consulta Gleego, porém, ao verificar a pesquisa original da Company, constatamos que não houve retorno dessa informação. Portanto, a Consulta Gleego está refletindo um resultado incorreto.
 Correção solicitada:
 Ajustar a integração para que o campo apresente o texto "Consta indício de sinistro" sempre que houver retorno positivo na pesquisa da Company.
-Neste caso específico, como a Company não retornou nenhuma informação positiva, a Olho no Doc não deveria ter apresentado esse apontamento.
-PRINT OLHO NO DOC: 
+Neste caso específico, como a Company não retornou nenhuma informação positiva, a Consulta Gleego não deveria ter apresentado esse apontamento.
+PRINT CONSULTA GLEEGO: 
 
 
 PRINT COMPANY: 

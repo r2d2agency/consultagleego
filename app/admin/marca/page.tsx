@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Brand = Record<string, string>;
-const defaults: Brand = { name: 'Olho no Doc', tagline: 'Sua tranquilidade é nosso foco.', logoLight: '/logo-olho-no-doc.png', logoDark: '/logo-olho-no-doc.png', primary: '#061b2f', accent: '#18c887', email: '', phone: '' };
+const defaults: Brand = { name: 'Consulta Gleego', tagline: 'Sua tranquilidade é nosso foco.', logoLight: '/logo-consulta-gleego.png', logoDark: '/logo-consulta-gleego.png', primary: '#333335', accent: '#ff6200', email: '', phone: '' };
 
 async function readResponse(response: Response) { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.'); return data; }
 
@@ -21,4 +21,4 @@ export default function BrandPage() {
   </main>;
 }
 function LogoField({ label, value, onChange, dark = false }: { label: string; value?: string; onChange: (value: string) => void; dark?: boolean }) { function upload(file?: File) { if (!file) return; if (!file.type.startsWith('image/')) return; if (file.size > 3 * 1024 * 1024) return; const reader = new FileReader(); reader.onload = () => onChange(String(reader.result)); reader.readAsDataURL(file); } return <div className="admin-logo-field"><div className={`admin-logo-preview ${dark ? 'dark' : ''}`}><img src={value || defaults.logoDark} alt={label} onError={(e) => { e.currentTarget.style.display = 'none'; }} /><span>Prévia da logo</span></div><label>{label}<input value={value?.startsWith('data:') ? 'Imagem carregada do computador' : value || ''} onChange={(e) => onChange(e.target.value)} placeholder="https://... ou /logo.png" /><div className="admin-upload-row"><label className="admin-upload-button">Escolher arquivo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => upload(e.target.files?.[0])} /></label><small>URL pública ou imagem local até 3 MB.</small></div></label></div>; }
-function ColorField({ label, value, onChange }: { label: string; value?: string; onChange: (value: string) => void }) { const color = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#061b2f'; return <label className="admin-color-field">{label}<div><input type="color" value={color} onChange={(e) => onChange(e.target.value)} /><input value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="#061b2f" /></div></label>; }
+function ColorField({ label, value, onChange }: { label: string; value?: string; onChange: (value: string) => void }) { const color = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#333335'; return <label className="admin-color-field">{label}<div><input type="color" value={color} onChange={(e) => onChange(e.target.value)} /><input value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="#333335" /></div></label>; }

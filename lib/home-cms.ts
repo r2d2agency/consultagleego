@@ -13,7 +13,7 @@ export type HomeTheme = {
 
 export type HomeSectionConfig = { id?: string; type: HomeSectionType; name: string; visible: boolean; settings: Record<string, unknown> };
 
-export const defaultTheme: HomeTheme = { logoLight: '/logo-olho-no-doc.png', logoDark: '/logo-olho-no-doc.png', primary: '#061b2f', accent: '#18c887', background: '#f3f8fb' };
+export const defaultTheme: HomeTheme = { logoLight: '/logo-consulta-gleego.png', logoDark: '/logo-consulta-gleego.png', primary: '#333335', accent: '#ff6200', background: '#f8f6f4' };
 export const defaultSections: HomeSectionConfig[] = [
   { type: 'hero', name: 'Hero principal', visible: true, settings: { eyebrow: 'Inteligência para sua decisão', title: 'Antes de comprar um veículo, descubra o que a placa não conta.', description: 'Consulte informações importantes sobre o veículo em poucos segundos e tenha mais segurança antes de fechar negócio.', imageUrl: '' } },
   { type: 'benefits', name: 'Benefícios', visible: true, settings: { title: 'Conheça o veículo além da aparência.' } },

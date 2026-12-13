@@ -45,7 +45,7 @@ O site precisa receber as notificações de pagamento do MP para aprovar o pedid
 **URL do webhook a cadastrar no painel do Mercado Pago:**
 
 ```
-https://olhonodoc.com/api/webhooks/mercadopago
+https://consulta.gleego.com.br/api/webhooks/mercadopago
 ```
 
 **Eventos a habilitar:** `payment` (criado, aprovado, rejeitado, pendente).

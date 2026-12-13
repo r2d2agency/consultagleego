@@ -78,7 +78,7 @@ export default function VehiclesTab({ queries, onNewQuery }: { queries: AccountQ
     <h1>Meus veículos</h1>
     <p>Veículos das suas consultas realizadas, com os dados básicos retornados pela base.</p>
     <div className="customer-vehicle-search"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por placa, marca, modelo, cidade ou UF" aria-label="Buscar veículo" /></div>
-    <p style={{ margin: '12px 0', color: '#7a8a93', fontSize: '.78rem' }}>{filtered.length} veículo(s) encontrado(s)</p>
+    <p style={{ margin: '12px 0', color: '#87878d', fontSize: '.78rem' }}>{filtered.length} veículo(s) encontrado(s)</p>
     <div className="customer-vehicle-grid">
       {filtered.map(v => <article key={v.plate} className="customer-vehicle-card-item">
         <div className="customer-vehicle-card-top">

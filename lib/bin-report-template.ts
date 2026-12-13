@@ -8,12 +8,12 @@ export const BIN_HTML_TEMPLATE = `
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--azul:#0b3552;--azul-claro:#2563eb;--texto:#111827;--texto-2:#374151;--muted:#6b7280;--borda:#d1d5db;--borda-2:#e5e7eb;--fundo-card:#f8fafc;--vermelho:#dc2626;--vermelho-bg:#fef2f2;--vermelho-borda:#fca5a5;--verde:#16a34a;--verde-bg:#f0fdf4;--verde-borda:#86efac;--verde-escuro:#166534}
+  :root{--azul:#3e3e40;--azul-claro:#ff6200;--texto:#111827;--texto-2:#374151;--muted:#6b7280;--borda:#d1d5db;--borda-2:#e5e7eb;--fundo-card:#f8fafc;--vermelho:#dc2626;--vermelho-bg:#fef2f2;--vermelho-borda:#fca5a5;--verde:#16a34a;--verde-bg:#f0fdf4;--verde-borda:#86efac;--verde-escuro:#166534}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Inter',Arial,sans-serif;color:var(--texto);background:#fff;font-size:12px;line-height:1.45}
   .pagina{max-width:980px;margin:0 auto;padding:24px 16px 40px}
   .toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}
-  .btn-print{display:inline-flex;align-items:center;gap:8px;background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:700 12px Inter,sans-serif;cursor:pointer}
+  .btn-print{display:inline-flex;align-items:center;gap:8px;background:#3e3e40;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:700 12px Inter,sans-serif;cursor:pointer}
   .btn-print svg{width:16px;height:16px;fill:#fff}
   .cabecalho{display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--borda-2);padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap}
   .cabecalho .logo{flex:1 1 100%;display:flex;justify-content:center}
@@ -21,7 +21,7 @@ export const BIN_HTML_TEMPLATE = `
   .cabecalho .info{flex:1 1 auto;min-width:240px;font-size:11px;color:var(--texto-2);line-height:1.8}
   .cabecalho .info b{color:var(--texto)}
   .placa-mercosul{width:150px;border:2px solid #111;border-radius:8px;overflow:hidden;background:#eef2f5;flex:none}
-  .placa-mercosul .topo{background:var(--azul);color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
+  .placa-mercosul .topo{background:#003399;color:#fff;font-size:7px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:2px 6px;height:16px}
   .placa-mercosul .topo .bandeira{width:12px;height:8px;background:#16a34a;position:relative}
   .placa-mercosul .topo .bandeira:after{content:"";position:absolute;inset:2px 3px;background:#facc15;border-radius:50%}
   .placa-mercosul .num{font-size:22px;font-weight:700;letter-spacing:4px;text-align:center;padding:2px 0 3px;font-family:'Courier New',monospace}
@@ -30,7 +30,7 @@ export const BIN_HTML_TEMPLATE = `
   .selo-alerta svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .selo-alerta img{width:28px;height:28px;object-fit:contain;flex:none;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box}
   .secao{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:auto}
-  .secao>.titulo{background:var(--azul);color:#fff;font-weight:700;font-size:12.5px;text-transform:none;padding:12px 16px;display:flex;align-items:center;gap:10px}
+  .secao>.titulo{background:var(--azul);border-left:5px solid var(--azul-claro);color:#fff;font-weight:700;font-size:12.5px;text-transform:none;padding:12px 16px;display:flex;align-items:center;gap:10px}
   .secao>.titulo svg{width:16px;height:16px;fill:#fff;flex:none}
   .secao>.corpo{padding:16px}
   .campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px}
@@ -75,7 +75,7 @@ export const BIN_HTML_TEMPLATE = `
   I.cadeado='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>';
   function render(d){
     var h=[];
-    h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Olho no Doc"></div>':'')+
+    h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Consulta Gleego"></div>':'')+
       '<div class="info"><div><b>CONSULTA Nº:</b> '+esc(d.numero||'-')+'</div><div><b>CONFIDENCIAL PARA:</b> '+esc(d.cliente||'-')+'</div><div><b>REALIZADA EM:</b> '+esc(d.realizadaEm||'-')+'</div></div>'+
       '<div class="placa-mercosul"><div class="topo"><span>MERCOSUL</span><span>BRASIL</span><span class="bandeira"></span></div><div class="num">'+esc(d.placa||'-')+'</div></div></header>');
     if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+reportIcon(d,s.icone==='carro'?'vehicleRisk':'judicial',s.icone==='carro'?I.escudo:I.cadeado)+'<span>'+esc(s.texto).replace(/\\n/g,'<br>')+'</span></div>'}).join('')+'</div>');
@@ -83,9 +83,9 @@ export const BIN_HTML_TEMPLATE = `
     h.push(secao('RESTRIÇÕES E OUTRAS INFORMAÇÕES','<div class="texto-formatado">'+esc(d.restricoes||'NADA CONSTA')+'</div>',I.info));
     h.push(secao('Queixa e histórico de roubo e furto','<div class="queixa-box"><div class="queixa-linha">'+I.alerta+'<span>'+(d.queixaAtiva?'Existe ocorrência de roubo e furto':'Não existe queixa de roubo e furto ativa')+'</span></div><div class="queixa-linha">'+I.alerta+'<span>'+(d.historicoRfAtivo?'Existe histórico de roubo e furto':'Não existe histórico de roubo e furto')+'</span></div></div>',I.info));
     if(d.ocorrencias&&d.ocorrencias.length){h.push(secao('HISTÓRICO DE OCORRÊNCIAS',d.ocorrencias.map(function(o){return '<div class="ocorrencia-card"><p><b>Ocorrência:</b> '+esc(o.ocorrencia)+'</p><p><b>Ano:</b> '+esc(o.ano)+'</p><p><b>Órgão de segurança:</b> '+esc(o.orgaoSeguranca)+'</p><p><b>Nº do boletim:</b> '+esc(o.numeroBo)+'</p><p><b>Município/UF:</b> '+esc(o.municipioUf)+'</p><p><b>Data da ocorrência:</b> '+esc(o.dataOcorrencia)+'</p></div>'}).join(''),I.info));}
-    if(d.qrCode){h.push('<div class="spec-validacao"><img src="'+esc(d.qrCode)+'" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA OLHO NO DOC</b><small>Escaneie o QR Code para conferir a autenticidade.</small>'+(d.validationUrl?'<small>'+esc(d.validationUrl)+'</small>':'')+'</div></div>')}
-    h.push('<div class="spec-selos"><span class="selo"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;vertical-align:middle"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19l11-11-1.5-1.5z"/></svg> QUALIDADE GARANTIDA</span><span class="selo"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;vertical-align:middle"><path d="M12 2a10 10 0 0 0-10 10v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6A10 10 0 0 0 12 2z"/></svg> SITE SEGURO</span></div><div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">Olho no Doc Tecnologia e Informações Veiculares Ltda · CNPJ 69.283.015/0001-00</small></div>');
-    h.push('<div class="avisos"><h3>Avisos legais</h3><p>As informações desta consulta são confidenciais e destinadas exclusivamente ao solicitante, para fins legítimos de análise, prevenção à fraude e verificação de procedência veicular.</p><p>A Olho no Doc reúne e transmite fielmente informações obtidas em bases públicas e privadas na data da consulta, não se responsabilizando por alterações posteriores.</p><p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais.</p></div>');
+    if(d.qrCode){h.push('<div class="spec-validacao"><img src="'+esc(d.qrCode)+'" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA CONSULTA GLEEGO</b><small>Escaneie o QR Code para conferir a autenticidade.</small>'+(d.validationUrl?'<small>'+esc(d.validationUrl)+'</small>':'')+'</div></div>')}
+    h.push('<div class="spec-selos"><span class="selo"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;vertical-align:middle"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19l11-11-1.5-1.5z"/></svg> QUALIDADE GARANTIDA</span><span class="selo"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;vertical-align:middle"><path d="M12 2a10 10 0 0 0-10 10v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6A10 10 0 0 0 12 2z"/></svg> SITE SEGURO</span></div><div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</small></div>');
+    h.push('<div class="avisos"><h3>Avisos legais</h3><p>As informações desta consulta são confidenciais e destinadas exclusivamente ao solicitante, para fins legítimos de análise, prevenção à fraude e verificação de procedência veicular.</p><p>A Consulta Gleego reúne e transmite fielmente informações obtidas em bases públicas e privadas na data da consulta, não se responsabilizando por alterações posteriores.</p><p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais.</p></div>');
     document.getElementById('relatorio').innerHTML=h.join('');
   }
   var dados=window.DADOS_CONSULTA;

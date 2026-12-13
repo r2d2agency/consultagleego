@@ -1,7 +1,8 @@
-/** Dados institucionais centralizados da Olho no Doc. */
+/** Dados institucionais centralizados da Consulta Gleego. */
 export const companyInfo = {
-  name: 'Olho no Doc',
-  legalName: 'Olho no Doc Tecnologia e Informações Veiculares Ltda',
-  cnpj: '69.283.015/0001-00',
-  cnpjLabel: 'CNPJ 69.283.015/0001-00',
+  name: 'Consulta Gleego',
+  legalName: 'R2D2 Agency Ltda',
+  cnpj: '54.609.030/0001-29',
+  cnpjLabel: 'CNPJ 54.609.030/0001-29',
+  address: 'Av. Paulista, 1636, Conj 5 Pavmto1, Bela Vista, São Paulo - SP',
 };
