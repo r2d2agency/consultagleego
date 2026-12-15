@@ -47,7 +47,11 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
       const response = await fetch('/api/checkout/asaas-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const raw = await response.text();
       let parsed: any = {};
-      try { parsed = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`HTTP ${response.status} — resposta não-JSON do servidor.`); }
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch {
+        // 502/504 em HTML vêm do proxy (container reiniciou ou estourou o tempo),
+        // não da rota: mostre o status e o trecho para diagnóstico.
+        throw new Error(`HTTP ${response.status}${raw ? `: ${raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}` : ' (corpo vazio)'}`);
+      }
       if (!response.ok) throw new Error(parsed.error || `HTTP ${response.status} — não foi possível gerar a cobrança.`);
       if (method === 'pix') {
         if (!parsed.data?.pix?.qrCodeBase64 && !parsed.data?.pix?.payload) throw new Error('O Asaas não devolveu o QR Code do Pix. Tente novamente.');

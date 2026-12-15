@@ -2,7 +2,6 @@ import { prisma } from '@/lib/prisma';
 import { decryptSmtpPassword, encryptSmtpPassword } from '@/lib/smtp-settings';
 import { logger } from '@/lib/logger';
 import { normalizeDigits } from '@/lib/auth';
-import { submitOrderToCompany } from '@/lib/company-query';
 
 export type PaymentProvider = 'mercadopago' | 'asaas' | 'none';
 export type PaymentEnvironment = 'sandbox' | 'production';
@@ -782,7 +781,9 @@ export async function createAsaasPayment(orderId: string, input: AsaasPaymentInp
 
   if (normalized === 'APPROVED') {
     await prisma.order.updateMany({ where: { id: orderId, status: 'PENDING' }, data: { status: 'PAID' } });
-    void submitOrderToCompany(orderId).catch(() => undefined);
+    // Import dinâmico: company-query carrega o Puppeteer, que não pode entrar no
+    // carregamento de toda rota de pagamento.
+    void import('@/lib/company-query').then(mod => mod.submitOrderToCompany(orderId)).catch(() => undefined);
   }
   return payment;
 }
