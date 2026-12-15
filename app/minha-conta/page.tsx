@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { getCatalogProducts } from '@/lib/catalog';
+import { getPaymentSeal } from '@/lib/payment-seal';
 import CustomerPortal from './portal';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,6 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: {
     const destination = `/minha-conta${query ? `?${query}` : ''}`;
     redirect(`/login?next=${encodeURIComponent(destination)}`);
   }
-  const products = await getCatalogProducts();
-  return <CustomerPortal name={user.name || user.email || 'Cliente'} email={user.email || ''} products={products} initialPlate={searchParams.placa || ''} source={searchParams.origem || ''} initialCheckoutProduct={searchParams.checkout === '1' ? searchParams.produto || '' : ''}/>;
+  const [products, paymentSeal] = await Promise.all([getCatalogProducts(), getPaymentSeal()]);
+  return <CustomerPortal paymentSeal={paymentSeal} name={user.name || user.email || 'Cliente'} email={user.email || ''} products={products} initialPlate={searchParams.placa || ''} source={searchParams.origem || ''} initialCheckoutProduct={searchParams.checkout === '1' ? searchParams.produto || '' : ''}/>;
 }

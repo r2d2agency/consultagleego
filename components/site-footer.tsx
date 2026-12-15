@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, Youtube, MessageCircle, Mail, Phone } from 'lucide-react';
 import { companyInfo } from '@/lib/company-info';
+import { getPaymentSeal } from '@/lib/payment-seal';
 import type { FooterConfig } from '@/lib/site-footer-config';
 
-export default function SiteFooter({ config }: { config: FooterConfig }) {
+export default async function SiteFooter({ config }: { config: FooterConfig }) {
+  const seal = await getPaymentSeal();
   const legal = `${companyInfo.legalName} · ${companyInfo.cnpjLabel}`;
   const copyrightText = config.copyright.includes('CNPJ') ? config.copyright : `${config.copyright} · ${legal}`;
   const social = config.social || {};
@@ -22,7 +24,7 @@ export default function SiteFooter({ config }: { config: FooterConfig }) {
     <div className="footer-social">{links.filter(([, url]) => url).map(([label, url, icon]) => <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} key={label}>{icon}<span>{label}</span></a>)}</div>
     {(config.phone || config.email) && <div className="footer-contact">{config.phone && <a href={`tel:${config.phone.replace(/\D/g, '')}`}><Phone size={14}/> {config.phone}</a>}{config.email && <a href={`mailto:${config.email}`}><Mail size={14}/> {config.email}</a>}</div>}
     {config.floatingWhatsapp && <a className="whatsapp-float" href={config.floatingWhatsapp} target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp"><MessageCircle size={26}/></a>}
-    <div className="footer-ssl"><img src="/selo-mercadopago-compra-segura.png" alt="Compra segura — Mercado Pago"/></div>
+    {seal && <div className="footer-ssl"><img src={seal.src} alt={seal.alt}/></div>}
     {config.address && <div className="footer-address">{config.address}</div>}
     <div className="footer-bottom"><span>{copyrightText}</span><span>Consulte antes de comprar.</span></div>
   </footer>;
