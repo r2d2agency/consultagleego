@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
+import { asaasHost, getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
 import { submitOrderToCompany } from '@/lib/company-query';
 import { logger } from '@/lib/logger';
 import { recordOrderEvent } from '@/lib/order-audit';
@@ -244,7 +244,7 @@ export async function providerPaymentStatus(provider: string, externalId: string
     void logger.info('webhook.mercadopago.status_from_payment', { externalId, providerStatus: paymentData.status });
     return { status: normalizeProviderStatus(paymentData), data: paymentData };
   }
-  const host = config.environment === 'sandbox' ? 'https://sandbox.asaas.com' : 'https://api.asaas.com';
+  const host = asaasHost(config.environment);
   const headers = { access_token: config.asaas.apiKey };
   let response = await fetch(`${host}/v3/payments/${encodeURIComponent(externalId)}`, { headers, signal: AbortSignal.timeout(10000) });
   if (!response.ok) {

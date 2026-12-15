@@ -239,3 +239,6 @@
 .admin-audit-timeline pre{max-width:100%;margin:6px 0 0;padding:8px;overflow-x:auto;border-radius:6px;background:#f7f5f5;font-size:.66rem;white-space:pre-wrap;word-break:break-all}
 .admin-audit-footnote{margin:10px 0 0;color:#95959b;font-size:.66rem}
 @media(max-width:760px){.admin-audit-drawer{padding:16px}.admin-audit-grid{grid-template-columns:minmax(0,1fr)}.admin-audit-payment{grid-template-columns:minmax(0,1fr)}.admin-audit-payment-status{justify-items:start;text-align:left}.admin-audit-card dl{grid-template-columns:80px minmax(0,1fr)}}
+.integration-test-sale{display:grid;gap:8px;margin-top:4px;padding:12px;border:1px dashed #e1dddb;border-radius:8px;background:#fdfdfc;min-width:0}
+.integration-test-sale>small{color:#808086;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.integration-test-sale>div{display:flex;flex-wrap:wrap;gap:8px}

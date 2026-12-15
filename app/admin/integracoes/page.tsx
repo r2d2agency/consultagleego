@@ -7,11 +7,11 @@ type Config = {
   activeProvider: 'none' | 'mercadopago' | 'asaas';
   environment: 'sandbox' | 'production';
   mercadopago: { configured: boolean; publicKey: string; webhookConfigured: boolean; methods: { card: boolean; pix: boolean; boleto: boolean } };
-  asaas: { configured: boolean; webhookConfigured: boolean };
+  asaas: { configured: boolean; webhookConfigured: boolean; methods: { card: boolean; pix: boolean; boleto: boolean } };
 };
 type PreviewResult = { url: string; filename: string; size: number; popupBlocked: boolean };
 
-const empty: Config = { activeProvider: 'none', environment: 'sandbox', mercadopago: { configured: false, publicKey: '', webhookConfigured: false, methods: { card: true, pix: true, boleto: true } }, asaas: { configured: false, webhookConfigured: false } };
+const empty: Config = { activeProvider: 'none', environment: 'sandbox', mercadopago: { configured: false, publicKey: '', webhookConfigured: false, methods: { card: true, pix: true, boleto: true } }, asaas: { configured: false, webhookConfigured: false, methods: { card: true, pix: true, boleto: true } } };
 
 export default function IntegrationsPage() {
   const [config, setConfig] = useState<Config>(empty);
@@ -20,6 +20,8 @@ export default function IntegrationsPage() {
   const [savingGeneral, setSavingGeneral] = useState(false);
   const [secrets, setSecrets] = useState({ mpToken: '', mpPublic: '', mpWebhook: '', asaasKey: '', asaasWebhook: '' });
   const [mpMethods, setMpMethods] = useState({ card: true, pix: true, boleto: true });
+  const [asaasMethods, setAsaasMethods] = useState({ card: true, pix: true, boleto: true });
+  const [testingAsaasMethod, setTestingAsaasMethod] = useState<'' | 'pix' | 'boleto' | 'card'>('');
   const [messages, setMessages] = useState<{ mp?: string; asaas?: string; general?: string; preview?: string }>({});
   const [previewPlate, setPreviewPlate] = useState('');
   const [testMethod, setTestMethod] = useState<'pix' | 'boleto' | 'card'>('pix');
@@ -33,7 +35,7 @@ export default function IntegrationsPage() {
   const [testingAsaas, setTestingAsaas] = useState(false);
 
   useEffect(() => {
-    fetch('/api/admin/payment-providers').then(async response => { if (!response.ok) throw new Error('Não foi possível carregar as configurações.'); return response.json(); }).then(body => { setConfig(body); if (body.mercadopago?.methods) setMpMethods(body.mercadopago.methods); }).catch(error => setMessages({ preview: error instanceof Error ? error.message : 'Não foi possível carregar as configurações.' }));
+    fetch('/api/admin/payment-providers').then(async response => { if (!response.ok) throw new Error('Não foi possível carregar as configurações.'); return response.json(); }).then(body => { setConfig(body); if (body.mercadopago?.methods) setMpMethods(body.mercadopago.methods); if (body.asaas?.methods) setAsaasMethods(body.asaas.methods); }).catch(error => setMessages({ preview: error instanceof Error ? error.message : 'Não foi possível carregar as configurações.' }));
   }, []);
 
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
@@ -72,6 +74,25 @@ export default function IntegrationsPage() {
     finally { setTestingAsaas(false); }
   }
 
+  async function testAsaasMethod(method: 'pix' | 'boleto' | 'card') {
+    setTestingAsaasMethod(method);
+    const label = method === 'pix' ? 'Pix' : method === 'boleto' ? 'boleto' : 'cartão';
+    setMessages(current => ({ ...current, asaas: `Criando cobrança de teste (${label}) de R$ 5 no Asaas…` }));
+    try {
+      const response = await fetch('/api/admin/payment-providers/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'asaas', method }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) { setMessages(current => ({ ...current, asaas: body.error || `Não foi possível testar ${label}.` })); return; }
+      const data = body.data || {};
+      const detail = method === 'pix'
+        ? (data.pix?.qrCodeBase64 || data.pix?.payload ? `QR Code gerado (cobrança ${data.paymentId}).` : `Cobrança ${data.paymentId} criada, mas sem QR Code.`)
+        : method === 'boleto'
+          ? `Boleto criado: ${data.bankSlipUrl || data.invoiceUrl || data.paymentId}`
+          : `Cartão processado: status ${data.status}.`;
+      setMessages(current => ({ ...current, asaas: `${label} OK · ${detail}` }));
+    } catch { setMessages(current => ({ ...current, asaas: `Falha de rede ao testar ${label}.` })); }
+    finally { setTestingAsaasMethod(''); }
+  }
+
   async function saveProvider(provider: 'mercadopago' | 'asaas') {
     const isMp = provider === 'mercadopago';
     if (isMp) setSavingMp(true); else setSavingAsaas(true);
@@ -79,7 +100,7 @@ export default function IntegrationsPage() {
     try {
       const payload = isMp
         ? { mercadopago: { accessToken: secrets.mpToken, publicKey: secrets.mpPublic || config.mercadopago.publicKey, webhookSecret: secrets.mpWebhook, methods: mpMethods } }
-        : { asaas: { apiKey: secrets.asaasKey, webhookToken: secrets.asaasWebhook } };
+        : { asaas: { apiKey: secrets.asaasKey, webhookToken: secrets.asaasWebhook, methods: asaasMethods } };
       const response = await fetch('/api/admin/payment-providers', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || 'Não foi possível salvar.');
@@ -142,7 +163,7 @@ export default function IntegrationsPage() {
 
     <div className="integration-provider-grid">
       <ProviderCard name="Mercado Pago" configured={config.mercadopago.configured} webhookUrl={`${origin}/api/webhooks/mercadopago`} webhookCopyLabel={copied === 'mp' ? 'Copiado' : 'Copiar webhook'} onCopyWebhook={() => copyWebhook('mp', `${origin}/api/webhooks/mercadopago`)} webhookNote="No painel do Mercado Pago (Suas integrações → Webhooks), cadastre esta URL em “Notificação de pagamento”. Lá mesmo eles geram uma chave secreta — copie e cole no campo abaixo. Ela é obrigatória: sem ela os avisos são rejeitados." onTest={testMercadoPago} onSave={() => saveProvider('mercadopago')} saving={savingMp} testing={testingMp} message={messages.mp} fields={<><label>Access Token<input type="password" value={secrets.mpToken} placeholder={config.mercadopago.configured ? 'Já configurado · informe para trocar' : 'APP_USR-…'} onChange={e => setSecrets({ ...secrets, mpToken: e.target.value })}/></label><label>Public Key<input value={secrets.mpPublic} placeholder={config.mercadopago.publicKey || 'TEST-…'} onChange={e => setSecrets({ ...secrets, mpPublic: e.target.value })}/></label><label>Webhook secret · chave secreta gerada pelo Mercado Pago<input type="password" value={secrets.mpWebhook} placeholder={config.mercadopago.webhookConfigured ? 'Já configurado · informe para trocar' : 'Cole a chave secreta do painel do Mercado Pago'} onChange={e => setSecrets({ ...secrets, mpWebhook: e.target.value })}/></label><fieldset className="integration-methods"><legend>Métodos de pagamento</legend><label><input type="checkbox" checked={mpMethods.card} onChange={e => setMpMethods({ ...mpMethods, card: e.target.checked })}/> Cartão de crédito</label><label><input type="checkbox" checked={mpMethods.pix} onChange={e => setMpMethods({ ...mpMethods, pix: e.target.checked })}/> Pix</label><label><input type="checkbox" checked={mpMethods.boleto} onChange={e => setMpMethods({ ...mpMethods, boleto: e.target.checked })}/> Boleto</label></fieldset></>}/>
-      <ProviderCard name="Asaas" configured={config.asaas.configured} webhookUrl={`${origin}/api/webhooks/asaas`} webhookCopyLabel={copied === 'asaas' ? 'Copiado' : 'Copiar webhook'} onCopyWebhook={() => copyWebhook('asaas', `${origin}/api/webhooks/asaas`)} webhookNote="No painel do Asaas, cadastre esta URL como webhook de cobranças e crie um token de sua preferência. O mesmo token deve ser colado no campo abaixo — os dois precisam ser idênticos." onTest={testAsaas} onSave={() => saveProvider('asaas')} saving={savingAsaas} testing={testingAsaas} message={messages.asaas} fields={<><label>API Key<input type="password" value={secrets.asaasKey} placeholder={config.asaas.configured ? 'Já configurada · informe para trocar' : '$aact_…'} onChange={e => setSecrets({ ...secrets, asaasKey: e.target.value })}/></label><label>Token do webhook · criado por você<input type="password" value={secrets.asaasWebhook} placeholder={config.asaas.webhookConfigured ? 'Já configurado · informe para trocar' : 'Crie um token no Asaas e repita aqui'} onChange={e => setSecrets({ ...secrets, asaasWebhook: e.target.value })}/></label></>}/>
+      <ProviderCard name="Asaas" configured={config.asaas.configured} webhookUrl={`${origin}/api/webhooks/asaas`} webhookCopyLabel={copied === 'asaas' ? 'Copiado' : 'Copiar webhook'} onCopyWebhook={() => copyWebhook('asaas', `${origin}/api/webhooks/asaas`)} webhookNote="No painel do Asaas, cadastre esta URL como webhook de cobranças e crie um token de sua preferência. O mesmo token deve ser colado no campo abaixo — os dois precisam ser idênticos." onTest={testAsaas} onSave={() => saveProvider('asaas')} saving={savingAsaas} testing={testingAsaas} message={messages.asaas} fields={<><label>API Key<input type="password" value={secrets.asaasKey} placeholder={config.asaas.configured ? 'Já configurada · informe para trocar' : '$aact_…'} onChange={e => setSecrets({ ...secrets, asaasKey: e.target.value })}/></label><label>Token do webhook · criado por você<input type="password" value={secrets.asaasWebhook} placeholder={config.asaas.webhookConfigured ? 'Já configurado · informe para trocar' : 'Crie um token no Asaas e repita aqui'} onChange={e => setSecrets({ ...secrets, asaasWebhook: e.target.value })}/></label><fieldset className="integration-methods"><legend>Métodos de pagamento</legend><label><input type="checkbox" checked={asaasMethods.card} onChange={e => setAsaasMethods({ ...asaasMethods, card: e.target.checked })}/> Cartão de crédito</label><label><input type="checkbox" checked={asaasMethods.pix} onChange={e => setAsaasMethods({ ...asaasMethods, pix: e.target.checked })}/> Pix</label><label><input type="checkbox" checked={asaasMethods.boleto} onChange={e => setAsaasMethods({ ...asaasMethods, boleto: e.target.checked })}/> Boleto</label></fieldset><div className="integration-test-sale"><small>Cobrança real de teste (R$ 5)</small><div><button type="button" className="admin-secondary-button" onClick={() => void testAsaasMethod('pix')} disabled={Boolean(testingAsaasMethod)}>{testingAsaasMethod === 'pix' ? 'Testando…' : 'Testar Pix'}</button><button type="button" className="admin-secondary-button" onClick={() => void testAsaasMethod('boleto')} disabled={Boolean(testingAsaasMethod)}>{testingAsaasMethod === 'boleto' ? 'Testando…' : 'Testar boleto'}</button><button type="button" className="admin-secondary-button" onClick={() => void testAsaasMethod('card')} disabled={Boolean(testingAsaasMethod)}>{testingAsaasMethod === 'card' ? 'Testando…' : 'Testar cartão'}</button></div></div></>}/>
     </div>
   </main>;
 }

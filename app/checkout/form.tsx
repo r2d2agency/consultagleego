@@ -6,6 +6,7 @@ import type { CatalogProduct } from '@/lib/catalog';
 import { captureAttribution, trackEvent } from '@/lib/tracking';
 import { readJson } from '@/lib/client-response';
 import PaymentMethodSelector from './payment-method-selector';
+import AsaasPaymentMethods from './asaas-payment-methods';
 import PaymentMethodModal from './payment-method-modal';
 
 type Address = { postalCode: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string };
@@ -30,7 +31,6 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   const [aggregateError, setAggregateError] = useState('');
   const [paymentProvider, setPaymentProvider] = useState<'mercadopago' | 'asaas' | null>(null);
   const [publicKey, setPublicKey] = useState('');
-  const [checkoutUrl, setCheckoutUrl] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<{ card: boolean; pix: boolean; boleto: boolean }>({ card: true, pix: true, boleto: true });
   const [payerEmail, setPayerEmail] = useState('');
@@ -143,7 +143,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
         setPaymentMethods(optBody.data.methods || { card: true, pix: true, boleto: true });
       } else if (options.ok && optBody.data?.provider === 'asaas') {
         setPaymentProvider('asaas');
-        setCheckoutUrl(optBody.data.checkoutUrl || '');
+        setPaymentMethods(optBody.data.methods || { card: true, pix: true, boleto: true });
       } else if (!options.ok) {
         // Sem provedor/link definidos, abrir o modal só leva a uma tela morta:
         // mostre o erro real (ex.: Asaas recusou criar o link) e não avance.
@@ -172,9 +172,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
         setPaymentMethods(body.data.methods || { card: true, pix: true, boleto: true });
       } else {
         setPaymentProvider('asaas');
-        setCheckoutUrl(body.data.checkoutUrl || '');
-        if (!body.data.checkoutUrl) throw new Error('O provedor não retornou o link de pagamento. Tente novamente.');
-        window.location.assign(body.data.checkoutUrl);
+        setPaymentMethods(body.data.methods || { card: true, pix: true, boleto: true });
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível criar o pagamento.'); }
     finally { setPaymentLoading(false); }
@@ -183,12 +181,8 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   function choosePaymentMethod(method: 'card' | 'pix' | 'boleto') {
     setPreferredMethod(method);
     setShowPaymentModal(false);
-    // O Asaas usa um link de pagamento hospedado: o cartão, Pix ou boleto é
-    // escolhido lá dentro. Sem redirecionar, a escolha aqui não faz nada.
-    if (paymentProvider === 'asaas') {
-      if (checkoutUrl) window.location.assign(checkoutUrl);
-      else void pay();
-    }
+    // O Asaas cobra na própria tela (Pix, boleto ou cartão); o Mercado Pago
+    // usa o seletor próprio. Nada de redirecionar para o link hospedado.
   }
 
   // O provedor é carregado apenas depois que o cliente escolhe o método no modal
@@ -213,9 +207,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
           {error && <p className="form-error">{error}</p>}
           {!paymentProvider && <p className="checkout-loading">{paymentLoading ? 'Carregando opções de pagamento…' : 'Verifique sua conexão e tente novamente.'} {!paymentLoading && <button className="button" onClick={() => setShowPaymentModal(true)}><CreditCard size={17}/> Escolher forma de pagamento</button>}</p>}
           {paymentProvider === 'mercadopago' && <PaymentMethodSelector orderId={order.orderId} publicKey={publicKey} amountCents={orderAmountCents} payerEmail={payerEmail} payerCpf={cpf} methods={paymentMethods} preferredMethod={preferredMethod} onSuccess={() => { if (embedded) setPaymentComplete(true); else window.location.assign('/minha-conta?pedido=confirmado'); }} onError={setError}/>}
-          {paymentProvider === 'asaas' && (checkoutUrl
-            ? <button className="button" onClick={() => window.location.assign(checkoutUrl)}><CreditCard size={17}/> Ir para pagamento</button>
-            : <p className="checkout-loading">{paymentLoading ? 'Gerando link de pagamento…' : 'O link de pagamento não foi gerado.'} {!paymentLoading && <button className="button" onClick={() => pay(order.orderId)}><CreditCard size={17}/> Tentar novamente</button>}</p>)}
+          {paymentProvider === 'asaas' && <AsaasPaymentMethods orderId={order.orderId} amountCents={orderAmountCents} methods={paymentMethods} preferredMethod={preferredMethod} onSuccess={() => { if (embedded) setPaymentComplete(true); else window.location.assign('/minha-conta?pedido=confirmado'); }} onError={setError}/>}
         </section>
       </div>
     </section>

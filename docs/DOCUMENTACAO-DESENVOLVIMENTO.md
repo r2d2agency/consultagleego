@@ -291,8 +291,14 @@ Em **Admin → Integrações**: provedor ativo, ambiente, credenciais e métodos
 - Após validar, o sistema **consulta o status no provedor** (não confia no corpo do webhook) e chama `processPaymentEvent`.
 
 ### Asaas
-- Cria um *payment link* e envia ao cliente. Webhook: `POST /api/webhooks/asaas`.
-- `RECEIVED` é tratado como "em processamento"; só `CONFIRMED` aprova o pagamento.
+- Cobrança **in-page** (`createAsaasPayment` em `lib/payment-provider.ts`): o cliente escolhe Pix, boleto ou cartão na própria tela do site, sem redirecionamento.
+  - `POST /v3/customers` cria/reaproveita o cliente (`Customer.providerCustomerId`);
+  - `POST /v3/payments` cria a cobrança (`externalReference` = id do pedido);
+  - Pix: QR Code e copia-e-cola via `GET /v3/payments/{id}/pixQrCode`; boleto: `invoiceUrl`/`bankSlipUrl`; cartão: processado na hora.
+- Rota do cliente: `POST /api/checkout/asaas-payment`. Métodos exibidos vêm dos toggles em Admin → Integrações (`asaas.methods`).
+- Webhook: `POST /api/webhooks/asaas`. `RECEIVED` é tratado como "em processamento"; só `CONFIRMED` aprova o pagamento.
+- Teste real no admin: **Testar Pix / boleto / cartão** cria uma cobrança de R$ 5 no Asaas e mostra o resultado.
+- O *payment link* (`createPaymentCheckout`) continua disponível no código para pedidos antigos.
 
 ### Regras de status (`lib/payment-webhook.ts`)
 - Eventos são idempotentes (`PaymentEvent` único por provedor + id do evento).

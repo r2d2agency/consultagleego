@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
-import { createPaymentCheckout, getMercadoPagoPublicKey, getPaymentConfiguration } from '@/lib/payment-provider';
+import { getMercadoPagoPublicKey, getPaymentConfiguration } from '@/lib/payment-provider';
 import { logger } from '@/lib/logger';
-import { sendPaymentChargeEmail } from '@/lib/email';
 import { submitOrderToCompany } from '@/lib/company-query';
 import { recordOrderEvent } from '@/lib/order-audit';
 
+/**
+ * Prepara a etapa de pagamento sem cobrar nada: informa qual provedor está ativo,
+ * quais métodos exibir e os dados que a tela precisa (chave pública do Mercado
+ * Pago ou métodos do Asaas). A cobrança é criada depois, pela rota do método.
+ */
 export async function POST(request: Request) {
   let auditOrderId = '';
   try {
@@ -13,17 +17,17 @@ export async function POST(request: Request) {
     if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
     const body = await request.json().catch(() => null);
     if (typeof body?.orderId !== 'string' || !body.orderId) return NextResponse.json({ error: 'orderId obrigatório.' }, { status: 400 });
-    const order = await (await import('@/lib/prisma')).prisma.order.findFirst({ where: { id: body.orderId, customer: { userId: user.id } }, select: { id: true } });
+    const prisma = (await import('@/lib/prisma')).prisma;
+    const order = await prisma.order.findFirst({ where: { id: body.orderId, customer: { userId: user.id } }, select: { id: true } });
     if (!order) return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
     auditOrderId = order.id;
     // Deduplicado: o cliente pode voltar à etapa várias vezes.
     await recordOrderEvent(order.id, { source: 'checkout', type: 'checkout.payment_step_opened', message: 'Cliente chegou à etapa de pagamento.', actor: 'cliente', dedupeMs: 10 * 60 * 1000 });
-    const fullOrder = await (await import('@/lib/prisma')).prisma.order.findUnique({ where: { id: order.id }, select: { totalCents: true, amountCents: true, status: true } });
+    const fullOrder = await prisma.order.findUnique({ where: { id: order.id }, select: { totalCents: true, amountCents: true, status: true } });
     // Cupom de 100%: não há o que cobrar. O pedido é confirmado e enviado
     // direto para a Company, como se tivesse sido pago.
     if ((fullOrder?.totalCents ?? fullOrder?.amountCents ?? 0) <= 0) {
       if (fullOrder?.status === 'PENDING') {
-        const prisma = (await import('@/lib/prisma')).prisma;
         await prisma.order.update({ where: { id: order.id }, data: { status: 'PAID' } });
         await prisma.payment.create({ data: { orderId: order.id, provider: 'free', status: 'APPROVED', amountCents: 0, idempotencyKey: 'free-' + order.id } });
       }
@@ -31,37 +35,19 @@ export async function POST(request: Request) {
       void logger.info('payment.free_order_confirmed', { orderId: order.id });
       await recordOrderEvent(order.id, { source: 'payment', type: 'payment.free_confirmed', message: 'Pedido com valor zero (cupom 100%) confirmado sem cobrança.', dedupeMs: 10 * 60 * 1000 });
       return NextResponse.json({ data: { provider: 'free', orderId: order.id } });
-    }    const config = await getPaymentConfiguration();
+    }
+    const config = await getPaymentConfiguration();
     void logger.info('payment.checkout.received', { orderId: order.id, activeProvider: config.activeProvider });
     if (config.activeProvider === 'mercadopago') {
       const publicKey = await getMercadoPagoPublicKey();
       return NextResponse.json({ data: { provider: 'mercadopago', publicKey, methods: config.mercadopago.methods } });
     }
-    const payment = await createPaymentCheckout(order.id, new URL(request.url).origin);
-    void logger.info('payment.checkout.success', { orderId: order.id, paymentId: payment.id, provider: payment.provider });
-    await recordOrderEvent(order.id, { source: 'payment', type: 'payment.checkout_link.created', message: `Link de pagamento criado no ${payment.provider}. Aguardando o cliente pagar.`, data: { paymentId: payment.id, externalId: payment.externalId } });
-    // O link de pagamento vai por e-mail para o mesmo endereço da conta, para
-    // o cliente não ficar dependente do navegador aberto.
-    if (user.email) {
-      try {
-        const full = await (await import('@/lib/prisma')).prisma.order.findUnique({ where: { id: order.id }, select: { plate: true, totalCents: true, amountCents: true, subtotalCents: true, discountCents: true, coupon: { select: { code: true } }, product: { select: { name: true } } } });
-        await sendPaymentChargeEmail(user.email, {
-          orderId: order.id,
-          plate: full?.plate || '',
-          productName: full?.product?.name || 'Consulta veicular',
-          amountCents: full?.totalCents ?? full?.amountCents ?? 0,
-          subtotalCents: full?.subtotalCents ?? undefined,
-          discountCents: full?.discountCents || undefined,
-          couponCode: full?.coupon?.code,
-          method: 'link',
-          ticketUrl: payment.checkoutUrl || undefined,
-        });
-        void logger.info('payment.checkout.email_sent', { orderId: order.id });
-      } catch (emailError) {
-        void logger.error('payment.checkout.email_failed', { orderId: order.id, message: emailError instanceof Error ? emailError.message : 'erro' });
-      }
+    if (config.activeProvider === 'asaas') {
+      // Cobrança in-page: o checkout do site mostra QR Code do Pix, boleto ou
+      // formulário de cartão; nada de redirecionar para o link hospedado.
+      return NextResponse.json({ data: { provider: 'asaas', methods: config.asaas.methods, payerEmail: user.email || '' } });
     }
-    return NextResponse.json({ data: { provider: 'asaas', paymentId: payment.id, checkoutUrl: payment.checkoutUrl, payerEmail: user.email || '' } });
+    throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED');
   }
   catch (error) {
     const code = error instanceof Error ? error.message : '';

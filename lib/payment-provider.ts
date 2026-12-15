@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { decryptSmtpPassword, encryptSmtpPassword } from '@/lib/smtp-settings';
 import { logger } from '@/lib/logger';
+import { normalizeDigits } from '@/lib/auth';
+import { submitOrderToCompany } from '@/lib/company-query';
 
 export type PaymentProvider = 'mercadopago' | 'asaas' | 'none';
 export type PaymentEnvironment = 'sandbox' | 'production';
@@ -19,6 +21,11 @@ const MP_API_HOST = 'https://api.mercadopago.com';
 
 function mpHost(_environment: PaymentEnvironment) {
   return MP_API_HOST;
+}
+
+/** Base da API do Asaas: sandbox e produção usam hosts diferentes. */
+export function asaasHost(environment: PaymentEnvironment) {
+  return environment === 'sandbox' ? 'https://sandbox.asaas.com' : 'https://api.asaas.com';
 }
 
 export type InstallmentPlan = {
@@ -80,6 +87,11 @@ export async function getPaymentConfiguration() {
     asaas: {
       apiKey: decryptSecret(value?.asaas?.apiKey),
       webhookToken: decryptSecret(value?.asaas?.webhookToken),
+      methods: {
+        card: value?.asaas?.methods?.card !== false,
+        pix: value?.asaas?.methods?.pix !== false,
+        boleto: value?.asaas?.methods?.boleto !== false,
+      },
     },
     lastTestedAt: value?.lastTestedAt || null,
   };
@@ -99,6 +111,7 @@ export async function savePaymentConfiguration(input: any) {
     asaas: {
       apiKey: input.asaas?.apiKey ? encryptSecret(input.asaas.apiKey) : current.asaas.apiKey ? encryptSecret(current.asaas.apiKey) : '',
       webhookToken: input.asaas?.webhookToken ? encryptSecret(input.asaas.webhookToken) : current.asaas.webhookToken ? encryptSecret(current.asaas.webhookToken) : '',
+      methods: input.asaas?.methods || current.asaas.methods,
     },
     lastTestedAt: current.lastTestedAt,
   };
@@ -130,6 +143,7 @@ export async function getPublicPaymentConfiguration() {
     asaas: {
       configured: Boolean(config.asaas.apiKey),
       webhookConfigured: Boolean(config.asaas.webhookToken),
+      methods: config.asaas.methods,
     },
     lastTestedAt: config.lastTestedAt,
   };
@@ -145,11 +159,14 @@ export async function getMercadoPagoPublicKey() {
 /** Verifica se o método está habilitado na configuração ativa do provedor. */
 export async function isPaymentMethodEnabled(method: PaymentMethodId) {
   const config = await getPaymentConfiguration();
-  if (config.activeProvider !== 'mercadopago') return false;
-  return config.mercadopago.methods[method] === true;
+  if (config.activeProvider === 'mercadopago') return config.mercadopago.methods[method] === true;
+  if (config.activeProvider === 'asaas') return config.asaas.methods[method] === true;
+  return false;
 }
 
 function extractProviderCause(rawResponse: any) {
+  // Asaas devolve `errors: [{ code, description }]`.
+  if (Array.isArray(rawResponse?.errors)) { const text = (rawResponse.errors as any[]).map(item => item?.description || item?.code).filter(Boolean).join('; '); if (text) return text; }
   if (Array.isArray(rawResponse?.cause)) return (rawResponse.cause as any[]).map(item => item?.description || item?.code).filter(Boolean).join('; ');
   if (typeof rawResponse?.cause === 'string' && rawResponse.cause) return rawResponse.cause;
   if (typeof rawResponse?.error === 'string' && rawResponse.error) return rawResponse.error;
@@ -576,7 +593,7 @@ export async function createPaymentCheckout(orderId: string, baseUrl: string) {
   const amount = order.totalCents ?? order.amountCents;
   if (!Number.isFinite(amount) || amount <= 0) { void logger.error('payment.checkout.invalid_amount', { orderId, amount }); throw new Error('ORDER_INVALID_AMOUNT'); }
   if (!config.asaas.apiKey) { void logger.error('payment.checkout.provider_not_configured', { orderId, activeProvider: config.activeProvider }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
-  const host = config.environment === 'sandbox' ? 'https://sandbox.asaas.com' : 'https://api.asaas.com';
+  const host = asaasHost(config.environment);
   let response: Response;
   try {
     response = await fetch(`${host}/v3/paymentLinks`, { method: 'POST', headers: { access_token: config.asaas.apiKey, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey }, body: JSON.stringify({ name: `${order.product.name} - ${order.plate}`, description: `Pedido ${order.id}`, value: Number((amount / 100).toFixed(2)), billingType: 'UNDEFINED', chargeType: 'DETACHED', dueDateLimitDays: 3, externalReference: order.id, callback: { successUrl: `${baseUrl}/minha-conta?pedido=confirmado` } }), signal: AbortSignal.timeout(15000) });
@@ -593,6 +610,180 @@ export async function createPaymentCheckout(orderId: string, baseUrl: string) {
   if (!externalId || !checkoutUrl) { void logger.error('payment.checkout.missing_checkout_url', { orderId, hasExternalId: Boolean(externalId), hasCheckoutUrl: Boolean(checkoutUrl) }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
   const payment = await prisma.payment.upsert({ where: { idempotencyKey }, create: { orderId, provider: 'asaas', externalId, status: 'PENDING', amountCents: amount, idempotencyKey, checkoutUrl, rawResponse }, update: { externalId, checkoutUrl, rawResponse } });
   void logger.info('payment.checkout.created', { orderId, provider: 'asaas', amountCents: amount, paymentId: payment.id });
+  return payment;
+}
+
+export type AsaasCardInput = {
+  holderName: string;
+  number: string;
+  expiryMonth: string;
+  expiryYear: string;
+  ccv: string;
+};
+
+export type AsaasPaymentInput = {
+  billingType: 'PIX' | 'BOLETO' | 'CREDIT_CARD';
+  card?: AsaasCardInput;
+  installments?: number;
+  remoteIp?: string;
+  baseUrl?: string;
+};
+
+function asaasHeaders(apiKey: string) {
+  return { access_token: apiKey, 'Content-Type': 'application/json' };
+}
+
+async function asaasRequest(host: string, apiKey: string, path: string, init: { method?: string; body?: unknown } = {}) {
+  let response: Response;
+  try {
+    response = await fetch(`${host}${path}`, {
+      method: init.method || 'GET',
+      headers: asaasHeaders(apiKey),
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: AbortSignal.timeout(init.body && String((init.body as any)?.billingType) === 'CREDIT_CARD' ? 60000 : 15000),
+    });
+  } catch (fetchError) {
+    const name = fetchError instanceof Error ? fetchError.name : '';
+    const message = fetchError instanceof Error ? fetchError.message : '';
+    void logger.error('asaas.network_error', { path, name, message: message.slice(0, 200) });
+    throw new Error(name === 'TimeoutError' || /timeout|abort/i.test(message) ? 'ASAAS_TIMEOUT' : 'ASAAS_UNREACHABLE');
+  }
+  const text = await response.text().catch(() => '');
+  let raw: any = {};
+  try { raw = text ? JSON.parse(text) : {}; } catch { raw = { message: text.slice(0, 300) }; }
+  if (!response.ok) {
+    const cause = extractProviderCause(raw);
+    void logger.error('asaas.request_rejected', { path, httpStatus: response.status, cause: cause || 'sem detalhe' });
+    throw new Error(cause ? `ASAAS_ERROR: ${cause}` : 'PAYMENT_PROVIDER_ERROR');
+  }
+  return raw;
+}
+
+/** Reutiliza o cliente no Asaas (`cus_…`) salvando o id no Customer local. */
+async function ensureAsaasCustomer(host: string, apiKey: string, customer: { id: string; name: string | null; email: string; cpf: string | null; phone: string | null; postalCode: string | null; street: string | null; number: string | null; complement: string | null; neighborhood: string | null; city: string | null; state: string | null; providerCustomerId: string | null }) {
+  if (customer.providerCustomerId) return customer.providerCustomerId;
+  const cpf = normalizeDigits(customer.cpf || '');
+  if (!cpf) throw new Error('CUSTOMER_DOCUMENT_REQUIRED');
+  const nameParts = (customer.name || customer.email.split('@')[0] || 'Cliente').trim().split(/\s+/);
+  const raw = await asaasRequest(host, apiKey, '/v3/customers', {
+    method: 'POST',
+    body: {
+      name: customer.name || nameParts.join(' ') || 'Cliente',
+      cpfCnpj: cpf,
+      email: customer.email,
+      phone: normalizeDigits(customer.phone || '') || undefined,
+      postalCode: normalizeDigits(customer.postalCode || '') || undefined,
+      address: customer.street || undefined,
+      addressNumber: customer.number || undefined,
+      complement: customer.complement || undefined,
+      province: customer.neighborhood || undefined,
+      externalReference: customer.id,
+    },
+  });
+  const providerCustomerId = String(raw?.id || '');
+  if (!providerCustomerId) throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE');
+  await prisma.customer.update({ where: { id: customer.id }, data: { providerCustomerId } });
+  return providerCustomerId;
+}
+
+function asaasDueDate() {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + 3);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Cobrança direta no Asaas (Pix, boleto ou cartão), sem redirecionar o cliente
+ * para o checkout hospedado. O Pix devolve QR Code e copia-e-cola; o boleto,
+ * o link e a linha digitável; o cartão é processado na hora.
+ */
+export async function createAsaasPayment(orderId: string, input: AsaasPaymentInput) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { product: true, customer: true } });
+  if (!order) { void logger.error('payment.asaas.order_not_found', { orderId }); throw new Error('ORDER_NOT_FOUND'); }
+  if (order.status !== 'PENDING' || order.isBonus) { void logger.error('payment.asaas.order_not_payable', { orderId, status: order.status, isBonus: order.isBonus }); throw new Error('ORDER_NOT_PAYABLE'); }
+  const config = await getPaymentConfiguration();
+  if (config.activeProvider !== 'asaas' || !config.asaas.apiKey) { void logger.error('payment.asaas.provider_not_configured', { orderId, activeProvider: config.activeProvider }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
+  const methodId: PaymentMethodId = input.billingType === 'CREDIT_CARD' ? 'card' : input.billingType === 'PIX' ? 'pix' : 'boleto';
+  if (!config.asaas.methods[methodId]) { void logger.error('payment.asaas.method_disabled', { orderId, method: methodId }); throw new Error('PAYMENT_METHOD_DISABLED'); }
+  const amount = order.totalCents ?? order.amountCents;
+  if (!Number.isFinite(amount) || amount <= 0) { void logger.error('payment.asaas.invalid_amount', { orderId, amount }); throw new Error('ORDER_INVALID_AMOUNT'); }
+  if (input.billingType === 'CREDIT_CARD' && !input.card) throw new Error('CARD_DATA_REQUIRED');
+  const host = asaasHost(config.environment);
+  if (!order.customer) { void logger.error('payment.asaas.customer_missing', { orderId }); throw new Error('ORDER_NOT_PAYABLE'); }
+  const customer = order.customer;
+  const providerCustomerId = await ensureAsaasCustomer(host, config.asaas.apiKey, customer);
+
+  const idempotencyKey = `order:${order.id}:asaas:${methodId}`;
+  const existing = await prisma.payment.findUnique({ where: { idempotencyKey } });
+  if (existing?.externalId && existing.status === 'PENDING' && existing.rawResponse) {
+    const cached = existing.rawResponse as any;
+    if ((methodId === 'pix' && cached?.pixQr) || (methodId === 'boleto' && cached?.boletoUrl) || methodId === 'card') {
+      void logger.info('payment.asaas.reused', { orderId, paymentId: existing.id, method: methodId });
+      return existing;
+    }
+  }
+
+  const body: Record<string, unknown> = {
+    customer: providerCustomerId,
+    billingType: input.billingType,
+    value: Number((amount / 100).toFixed(2)),
+    dueDate: asaasDueDate(),
+    description: `${order.product.name} - ${order.plate} (pedido ${order.id.slice(-8).toUpperCase()})`,
+    externalReference: order.id,
+  };
+  if (input.baseUrl) body.callback = { successUrl: `${input.baseUrl}/minha-conta?pedido=confirmado`, autoRedirect: false };
+  if (input.billingType === 'CREDIT_CARD' && input.card) {
+    body.creditCard = { holderName: input.card.holderName, number: input.card.number.replace(/\D/g, ''), expiryMonth: input.card.expiryMonth, expiryYear: input.card.expiryYear, ccv: input.card.ccv };
+    body.creditCardHolderInfo = {
+      name: customer.name || input.card.holderName,
+      email: customer.email,
+      cpfCnpj: normalizeDigits(customer.cpf || ''),
+      postalCode: normalizeDigits(customer.postalCode || '') || '01001000',
+      addressNumber: customer.number || 'S/N',
+      addressComplement: customer.complement || undefined,
+      phone: normalizeDigits(customer.phone || ''),
+    };
+    body.remoteIp = input.remoteIp || '127.0.0.1';
+    if (input.installments && input.installments > 1) {
+      // Com parcelas o Asaas exige installmentCount + (installmentValue ou totalValue).
+      body.installmentCount = input.installments;
+      body.totalValue = Number((amount / 100).toFixed(2));
+      delete body.value;
+    }
+  }
+
+  const raw = await asaasRequest(host, config.asaas.apiKey, '/v3/payments', { method: 'POST', body });
+  const externalId = String(raw?.id || '');
+  if (!externalId) { void logger.error('payment.asaas.missing_payment_id', { orderId }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
+  const normalized = normalizeProviderStatus(raw);
+  const details: any = { raw };
+  if (input.billingType === 'PIX') {
+    const qr = await asaasRequest(host, config.asaas.apiKey, `/v3/payments/${encodeURIComponent(externalId)}/pixQrCode`).catch(error => {
+      void logger.error('payment.asaas.pix_qr_failed', { orderId, externalId, message: error instanceof Error ? error.message : 'erro' });
+      return null;
+    });
+    details.pixQr = { qrCodeBase64: String(qr?.encodedImage || ''), payload: String(qr?.payload || '') };
+    if (!details.pixQr.qrCodeBase64 && !details.pixQr.payload) throw new Error('ASAAS_PIX_QR_MISSING');
+  }
+  if (input.billingType === 'BOLETO') {
+    details.boletoUrl = String(raw?.bankSlipUrl || raw?.invoiceUrl || '');
+    details.invoiceUrl = String(raw?.invoiceUrl || '');
+    details.nossoNumero = String(raw?.nossoNumero || '');
+  }
+  // Nunca guardar dados do cartão: só o retorno do provedor (ids, status e marca).
+  const rawResponse = input.billingType === 'CREDIT_CARD' ? { id: raw?.id, status: raw?.status, creditCardBrand: raw?.creditCard?.creditCardBrand, creditCardLastDigits: raw?.creditCard?.creditCardNumber, invoiceUrl: raw?.invoiceUrl, ...details } : details;
+
+  const payment = await prisma.payment.upsert({
+    where: { idempotencyKey },
+    create: { orderId, provider: 'asaas', externalId, method: methodId, installments: input.installments || 1, status: normalized, amountCents: amount, idempotencyKey, rawResponse },
+    update: { externalId, method: methodId, status: normalized, rawResponse },
+  });
+  void logger.info('payment.asaas.created', { orderId, provider: 'asaas', method: methodId, amountCents: amount, paymentId: payment.id, status: normalized });
+
+  if (normalized === 'APPROVED') {
+    await prisma.order.updateMany({ where: { id: orderId, status: 'PENDING' }, data: { status: 'PAID' } });
+    void submitOrderToCompany(orderId).catch(() => undefined);
+  }
   return payment;
 }
 
