@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { requireSuperadmin } from '@/lib/auth';
 import { asaasHost, getPaymentConfiguration, savePaymentLastTestedAt } from '@/lib/payment-provider';
 import { logger } from '@/lib/logger';
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (!method) {
       const url = isMercadoPago ? `${host}/users/me` : `${host}/v3/myAccount`;
       const response = await fetch(url, { headers: isMercadoPago ? { Authorization: `Bearer ${token}` } : { access_token: token }, signal: AbortSignal.timeout(10000) });
-      if (!response.ok) return NextResponse.json({ error: `O provedor respondeu HTTP ${response.status}.` }, { status: 502 });
+      if (!response.ok) return NextResponse.json({ error: `O provedor respondeu HTTP ${response.status}.` }, { status: PROVIDER_FAILURE_STATUS });
       const testedAt = new Date().toISOString();
       await savePaymentLastTestedAt(testedAt);
       return NextResponse.json({ data: { provider, environment: config.environment, connected: true, testedAt } });
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     const customerRaw: any = await customerResponse.json().catch(() => ({}));
     if (!customerResponse.ok) {
       const cause = Array.isArray(customerRaw?.errors) ? customerRaw.errors.map((e: any) => e?.description).filter(Boolean).join('; ') : customerRaw?.message || '';
-      return NextResponse.json({ error: `Asaas recusou o cliente de teste: ${cause || `HTTP ${customerResponse.status}`}.` }, { status: 502 });
+      return NextResponse.json({ error: `Asaas recusou o cliente de teste: ${cause || `HTTP ${customerResponse.status}`}.` }, { status: PROVIDER_FAILURE_STATUS });
     }
     const dueDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
     const paymentBody: Record<string, unknown> = {
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     if (!paymentResponse.ok) {
       const cause = Array.isArray(paymentRaw?.errors) ? paymentRaw.errors.map((e: any) => e?.description).filter(Boolean).join('; ') : paymentRaw?.message || '';
       void logger.warn('admin.payment_test.rejected', { provider, method, status: paymentResponse.status, cause });
-      return NextResponse.json({ error: `Asaas recusou a cobrança de teste (${method}): ${cause || `HTTP ${paymentResponse.status}`}.` }, { status: 502 });
+      return NextResponse.json({ error: `Asaas recusou a cobrança de teste (${method}): ${cause || `HTTP ${paymentResponse.status}`}.` }, { status: PROVIDER_FAILURE_STATUS });
     }
     let pix: { qrCodeBase64: string; payload: string } | null = null;
     if (method === 'pix' && paymentRaw?.id) {
@@ -78,6 +79,6 @@ export async function POST(request: Request) {
       pix,
     } });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Falha de conexão com o provedor.' }, { status: 502 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Falha de conexão com o provedor.' }, { status: PROVIDER_FAILURE_STATUS });
   }
 }

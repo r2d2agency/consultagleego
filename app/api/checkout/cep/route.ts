@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 
 export async function GET(request: Request) {
   const cep = new URL(request.url).searchParams.get('cep') || '';
@@ -9,5 +10,5 @@ export async function GET(request: Request) {
     const data = await response.json().catch(() => null);
     if (!response.ok || !data || data.erro) return NextResponse.json({ error: 'CEP não encontrado.' }, { status: 404 });
     return NextResponse.json({ data: { street: data.logradouro || '', neighborhood: data.bairro || '', city: data.localidade || '', state: data.uf || '' } });
-  } catch { return NextResponse.json({ error: 'Não foi possível consultar o CEP agora.' }, { status: 502 }); }
+  } catch { return NextResponse.json({ error: 'Não foi possível consultar o CEP agora.' }, { status: PROVIDER_FAILURE_STATUS }); }
 }

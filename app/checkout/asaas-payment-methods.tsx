@@ -48,9 +48,9 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
       const raw = await response.text();
       let parsed: any = {};
       try { parsed = raw ? JSON.parse(raw) : {}; } catch {
-        // 502/504 em HTML vêm do proxy (container reiniciou ou estourou o tempo),
-        // não da rota: mostre o status e o trecho para diagnóstico.
-        throw new Error(`HTTP ${response.status}${raw ? `: ${raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}` : ' (corpo vazio)'}`);
+        // HTML vem do proxy (container reiniciou ou estourou o tempo), não da
+        // rota: o conteúdo não diz nada ao cliente.
+        throw new Error(`O servidor não respondeu como esperado (HTTP ${response.status}). Tente novamente em instantes.`);
       }
       if (!response.ok) throw new Error(parsed.error || `HTTP ${response.status} — não foi possível gerar a cobrança.`);
       if (method === 'pix') {
@@ -63,7 +63,7 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
         const approved = parsed.data?.status === 'APPROVED' || parsed.data?.status === 'CONFIRMED';
         setCardResult({ approved, invoiceUrl: parsed.data?.card?.invoiceUrl || '' });
         if (approved) onSuccess();
-        else throw new Error('O cartão foi recusado pelo banco emissor. Confira os dados ou tente outro cartão.');
+        else throw new Error('O pagamento está em análise. Não pague de novo: a consulta é liberada assim que ele for aprovado.');
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Não foi possível gerar a cobrança.';

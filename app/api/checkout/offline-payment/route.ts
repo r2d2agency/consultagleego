@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { getCurrentUser, normalizeDigits } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createOfflinePayment, getPaymentConfiguration } from '@/lib/payment-provider';
@@ -85,11 +86,11 @@ export const POST = logRequest('checkout.offline-payment', async (request: Reque
     const stack = error instanceof Error ? (error.stack || '').slice(0, 300) : '';
     void logger.error('payment.offline.route_failed', { code, stack });
     await recordOrderEvent(auditOrderId, { source: 'payment', type: 'payment.offline.failed', level: 'error', message: `Falha ao gerar ${auditMethod || 'a cobrança'}: ${code.startsWith('MP_ERROR: ') ? `Mercado Pago recusou (${code.slice(10)})` : code || 'erro desconhecido'}.`, data: { code } });
-    if (code.startsWith('MP_ERROR: ')) return NextResponse.json({ error: `O Mercado Pago recusou a cobrança: ${code.slice(9)}` }, { status: 502 });
-    if (code === 'MP_PIX_KEY_MISSING') return NextResponse.json({ error: 'O Mercado Pago aceitou a cobrança, mas não devolveu o QR Code do Pix. Tente novamente em instantes; se persistir, verifique a chave Pix da conta recebedora no painel do Mercado Pago.' }, { status: 502 });
-    if (code === 'MP_TIMEOUT') return NextResponse.json({ error: 'O Mercado Pago demorou demais para responder. Tente novamente.' }, { status: 504 });
-    if (code === 'MP_UNREACHABLE') return NextResponse.json({ error: 'Não foi possível conectar ao Mercado Pago. Verifique a rede do servidor.' }, { status: 502 });
-    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : code === 'PAYER_EMAIL_REQUIRED' ? 400 : 502;
+    if (code.startsWith('MP_ERROR: ')) return NextResponse.json({ error: `O Mercado Pago recusou a cobrança: ${code.slice(9)}` }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'MP_PIX_KEY_MISSING') return NextResponse.json({ error: 'O Mercado Pago aceitou a cobrança, mas não devolveu o QR Code do Pix. Tente novamente em instantes; se persistir, verifique a chave Pix da conta recebedora no painel do Mercado Pago.' }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'MP_TIMEOUT') return NextResponse.json({ error: 'O Mercado Pago demorou demais para responder. Tente novamente.' }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'MP_UNREACHABLE') return NextResponse.json({ error: 'Não foi possível conectar ao Mercado Pago. Verifique a rede do servidor.' }, { status: PROVIDER_FAILURE_STATUS });
+    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : code === 'PAYER_EMAIL_REQUIRED' ? 400 : PROVIDER_FAILURE_STATUS;
     return NextResponse.json({ error: status === 503 ? 'Pagamento ainda não configurado.' : status === 409 ? 'Este pedido não pode ser pago.' : status === 400 ? 'Não foi possível identificar o pagador. Entre novamente com sua conta.' : 'Não foi possível gerar a cobrança.' }, { status });
   }
 });

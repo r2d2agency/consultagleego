@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { requireSuperadmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getPaymentConfiguration, createOfflinePayment } from '@/lib/payment-provider';
@@ -47,7 +48,7 @@ const POST = async (request: Request) => {
     return NextResponse.json({ data: { orderId: order.id, status: result.status, qrCode: result.qrCode, qrCodeBase64: result.qrCodeBase64, ticketUrl: result.ticketUrl, providerOrderId: extra.providerOrderId || extra.payment?.providerOrderId, externalId: extra.externalId || extra.payment?.externalId, warning: extra.warning, debugRaw: extra.payment?.rawResponse || null } });
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
-    return NextResponse.json({ error: code || 'Falha ao gerar cobrança.', orderId: order.id }, { status: 502 });
+    return NextResponse.json({ error: code || 'Falha ao gerar cobrança.', orderId: order.id }, { status: PROVIDER_FAILURE_STATUS });
   }
 };
 

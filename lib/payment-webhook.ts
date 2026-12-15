@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { asaasHost, getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
+import { asaasHost, asaasPaymentStatus, getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
 import { submitOrderToCompany } from '@/lib/company-query';
 import { logger } from '@/lib/logger';
 import { recordOrderEvent } from '@/lib/order-audit';
@@ -259,8 +259,5 @@ export async function providerPaymentStatus(provider: string, externalId: string
     if (!response.ok) throw new Error('PROVIDER_STATUS_ERROR');
   }
   const data = await response.json();
-  // No Asaas, RECEIVED significa "recebido, aguardando confirmação"; só CONFIRMED
-  // representa pagamento liquidado. Tratar RECEIVED como aprovado liberava o pedido cedo.
-  const status: NormalizedPaymentStatus = data.status === 'CONFIRMED' ? 'APPROVED' : data.status === 'RECEIVED' ? 'IN_PROCESS' : ['REFUNDED', 'REFUND_REQUESTED'].includes(data.status) ? 'REFUNDED' : ['OVERDUE', 'DELETED'].includes(data.status) ? 'CANCELLED' : 'PENDING';
-  return { status, data };
+  return { status: asaasPaymentStatus(data), data };
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createAsaasPayment } from '@/lib/payment-provider';
@@ -50,7 +51,6 @@ export const POST = logRequest('checkout.asaas-payment', async (request: Request
       card,
       installments,
       remoteIp,
-      baseUrl: new URL(request.url).origin,
     });
     const cached = (payment.rawResponse || {}) as any;
     void logger.info('payment.asaas.route_success', { orderId: order.id, method, status: payment.status });
@@ -88,12 +88,12 @@ export const POST = logRequest('checkout.asaas-payment', async (request: Request
     const stack = error instanceof Error ? (error.stack || '').slice(0, 300) : '';
     void logger.error('payment.asaas.route_failed', { code, stack });
     await recordOrderEvent(auditOrderId, { source: 'payment', type: 'payment.asaas.failed', level: 'error', message: `Falha ao gerar ${auditMethod || 'a cobrança'} no Asaas: ${code || 'erro desconhecido'}.`, data: { code } });
-    if (code.startsWith('ASAAS_ERROR: ')) return NextResponse.json({ error: `O Asaas recusou a cobrança: ${code.slice(13)}` }, { status: 502 });
-    if (code === 'ASAAS_TIMEOUT') return NextResponse.json({ error: 'O Asaas demorou demais para responder. Tente novamente.' }, { status: 504 });
-    if (code === 'ASAAS_UNREACHABLE') return NextResponse.json({ error: 'Não foi possível conectar ao Asaas. Verifique a rede do servidor.' }, { status: 502 });
-    if (code === 'ASAAS_PIX_QR_MISSING') return NextResponse.json({ error: 'O Asaas aceitou a cobrança, mas não devolveu o QR Code do Pix. Tente novamente em instantes.' }, { status: 502 });
+    if (code.startsWith('ASAAS_ERROR: ')) return NextResponse.json({ error: `O Asaas recusou a cobrança: ${code.slice(13)}` }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'ASAAS_TIMEOUT') return NextResponse.json({ error: 'O Asaas demorou demais para responder. Tente novamente.' }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'ASAAS_UNREACHABLE') return NextResponse.json({ error: 'Não foi possível conectar ao Asaas. Verifique a rede do servidor.' }, { status: PROVIDER_FAILURE_STATUS });
+    if (code === 'ASAAS_PIX_QR_MISSING') return NextResponse.json({ error: 'O Asaas aceitou a cobrança, mas não devolveu o QR Code do Pix. Tente novamente em instantes.' }, { status: PROVIDER_FAILURE_STATUS });
     if (code === 'CUSTOMER_DOCUMENT_REQUIRED') return NextResponse.json({ error: 'Informe seu CPF no perfil para pagar.' }, { status: 400 });
-    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : code === 'PAYMENT_METHOD_DISABLED' ? 400 : 502;
+    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : code === 'PAYMENT_METHOD_DISABLED' ? 400 : PROVIDER_FAILURE_STATUS;
     const message = status === 503 ? 'Pagamento ainda não configurado.' : status === 409 ? 'Este pedido não pode ser pago.' : status === 400 ? 'Este método de pagamento não está disponível.' : 'Não foi possível gerar a cobrança.';
     return NextResponse.json({ error: message }, { status });
   }

@@ -296,7 +296,7 @@ Em **Admin → Integrações**: provedor ativo, ambiente, credenciais e métodos
   - `POST /v3/payments` cria a cobrança (`externalReference` = id do pedido);
   - Pix: QR Code e copia-e-cola via `GET /v3/payments/{id}/pixQrCode`; boleto: `invoiceUrl`/`bankSlipUrl`; cartão: processado na hora.
 - Rota do cliente: `POST /api/checkout/asaas-payment`. Métodos exibidos vêm dos toggles em Admin → Integrações (`asaas.methods`).
-- Webhook: `POST /api/webhooks/asaas`. `RECEIVED` é tratado como "em processamento"; só `CONFIRMED` aprova o pagamento.
+- Webhook: `POST /api/webhooks/asaas`. `RECEIVED` e `CONFIRMED` aprovam o pagamento (um Pix pago vai direto para `RECEIVED`).
 - Teste real no admin: **Testar Pix / boleto / cartão** cria uma cobrança de R$ 5 no Asaas e mostra o resultado.
 - O *payment link* (`createPaymentCheckout`) continua disponível no código para pedidos antigos.
 

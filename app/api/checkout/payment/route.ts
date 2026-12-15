@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { getCurrentUser } from '@/lib/auth';
 import { getMercadoPagoPublicKey, getPaymentConfiguration } from '@/lib/payment-provider';
 import { logger } from '@/lib/logger';
@@ -54,8 +55,8 @@ export async function POST(request: Request) {
     const stack = error instanceof Error ? (error.stack || '').slice(0, 300) : '';
     void logger.error('payment.checkout.route_failed', { code, stack });
     await recordOrderEvent(auditOrderId, { source: 'payment', type: 'payment.checkout.failed', level: 'error', message: `Falha ao preparar o pagamento: ${code || 'erro desconhecido'}.`, data: { code } });
-    if (code.startsWith('MP_ERROR: ')) return NextResponse.json({ error: code.slice(9) }, { status: 502 });
-    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : 502;
+    if (code.startsWith('MP_ERROR: ')) return NextResponse.json({ error: code.slice(9) }, { status: PROVIDER_FAILURE_STATUS });
+    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : PROVIDER_FAILURE_STATUS;
     return NextResponse.json({ error: status === 503 ? 'Pagamento ainda não configurado.' : status === 409 ? 'Este pedido não pode ser pago.' : 'Não foi possível criar o pagamento.' }, { status });
   }
 }

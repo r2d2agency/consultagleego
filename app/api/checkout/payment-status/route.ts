@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { processPaymentEvent, providerPaymentStatus } from '@/lib/payment-webhook';
@@ -47,7 +48,7 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
     return NextResponse.json({ data: { status: providerResult.status, orderStatus: updated?.status } });
   } catch (error) {
     void logger.error('checkout.payment_status.failed', { message: error instanceof Error ? error.message : 'erro' });
-    return NextResponse.json({ error: 'Não foi possível consultar o status do pagamento.' }, { status: 502 });
+    return NextResponse.json({ error: 'Não foi possível consultar o status do pagamento.' }, { status: PROVIDER_FAILURE_STATUS });
   }
 });
 
