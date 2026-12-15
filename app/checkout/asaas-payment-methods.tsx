@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { CreditCard, LoaderCircle, LockKeyhole, QrCode, Receipt } from 'lucide-react';
+import PaymentSuccess from './payment-success';
 
 type Method = 'card' | 'pix' | 'boleto';
 
@@ -13,6 +14,8 @@ type Props = {
   onSuccess: () => void;
   onError: (message: string) => void;
 };
+
+const FAILED_STATUSES = ['REJECTED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'CHARGEBACK'];
 
 const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -27,6 +30,8 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
   const [cardResult, setCardResult] = useState<{ approved: boolean; invoiceUrl: string } | null>(null);
   const [card, setCard] = useState<CardFields>({ holderName: '', number: '', expiry: '', ccv: '' });
   const [copied, setCopied] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const autoStarted = useRef(false);
 
   const available: Array<{ id: Method; label: string; icon: React.ReactNode }> = [];
@@ -83,6 +88,52 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferredMethod]);
 
+  async function fetchPaymentStatus() {
+    const response = await fetch(`/api/checkout/payment-status?orderId=${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) throw new Error(body?.error || 'Não foi possível consultar o status do pagamento. Tente novamente.');
+    return String(body.data?.status || '');
+  }
+
+  // Pix é confirmado em segundos: enquanto o QR Code estiver na tela, consulta o
+  // status a cada 5s e avança sozinho. Falhas pontuais são ignoradas; o botão
+  // "Já paguei" continua como alternativa.
+  useEffect(() => {
+    if (!pix || confirmed) return;
+    const startedAt = Date.now();
+    const MAX_POLLING_MS = 30 * 60 * 1000;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (document.visibilityState === 'visible') {
+        try {
+          const status = await fetchPaymentStatus();
+          if (stopped) return;
+          if (status === 'APPROVED') { setError(''); setConfirmed(true); return; }
+          if (FAILED_STATUSES.includes(status)) { setError('O pagamento não foi aprovado. Gere uma nova cobrança ou escolha outro método.'); return; }
+        } catch { /* tenta de novo no próximo ciclo */ }
+      }
+      if (!stopped && Date.now() - startedAt < MAX_POLLING_MS) timer = setTimeout(tick, 5000);
+    };
+    timer = setTimeout(tick, 5000);
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pix, confirmed, orderId]);
+
+  /** "Já paguei": consulta o status real no Asaas antes de liberar o cliente. */
+  async function confirmPayment() {
+    setChecking(true); setError('');
+    try {
+      const status = await fetchPaymentStatus();
+      if (status === 'APPROVED') { setConfirmed(true); return; }
+      setError(FAILED_STATUSES.includes(status)
+        ? 'O pagamento não foi aprovado. Gere uma nova cobrança ou escolha outro método.'
+        : 'Pagamento ainda não confirmado pelo banco. Aguarde um pouco e clique em "Já paguei" novamente.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível consultar o status do pagamento.');
+    } finally { setChecking(false); }
+  }
+
   async function copyPixCode() {
     if (!pix?.payload) return;
     try { await navigator.clipboard.writeText(pix.payload); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard bloqueado */ }
@@ -93,6 +144,8 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
     setLoading(true);
     await generate('card', card);
   }
+
+  if (confirmed) return <PaymentSuccess method={pix ? 'pix' : 'card'} onFinish={onSuccess} />;
 
   if (cardResult?.approved) {
     return <div className="checkout-offline-result">
@@ -108,6 +161,12 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
       {pix.payload && <textarea readOnly value={pix.payload} className="checkout-pix-code" rows={4} />}
       {pix.payload && <button type="button" className="button secondary" onClick={copyPixCode}>{copied ? 'Código copiado' : 'Copiar código Pix'}</button>}
       <p className="checkout-hint">Escaneie o QR Code ou cole o código no app do seu banco. A confirmação é automática.</p>
+      {!error && <div className="checkout-aggregate-status" role="status"><LoaderCircle size={16} className="spin" /> Aguardando a confirmação do pagamento…</div>}
+      {error && <p className="form-error">{error}</p>}
+      <button type="button" className="button" onClick={confirmPayment} disabled={checking}>
+        {checking ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={17} />}
+        {checking ? 'Verificando…' : 'Já paguei'}
+      </button>
     </div>;
   }
 
@@ -118,6 +177,11 @@ export default function AsaasPaymentMethods({ orderId, amountCents, methods, pre
       <p className="checkout-hint">Abra o boleto para pagar. A compensação pode levar até 2 dias úteis.</p>
       {boleto.nossoNumero && <p className="checkout-hint">Nosso número: <strong>{boleto.nossoNumero}</strong></p>}
       {url && <a className="button" href={url} target="_blank" rel="noopener noreferrer">Abrir boleto</a>}
+      {error && <p className="form-error">{error}</p>}
+      <button type="button" className="button secondary" onClick={confirmPayment} disabled={checking}>
+        {checking ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={17} />}
+        {checking ? 'Verificando…' : 'Já paguei'}
+      </button>
     </div>;
   }
 

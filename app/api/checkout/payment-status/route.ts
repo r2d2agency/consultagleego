@@ -29,10 +29,12 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
       orderBy: { createdAt: 'desc' },
       select: { id: true, provider: true, externalId: true, status: true, createdAt: true },
     });
-    const payment = payments.find(item => ['PENDING', 'IN_PROCESS', 'AUTHORIZED'].includes(item.status)) || payments[0];
+    const open = payments.filter(item => item.externalId && ['PENDING', 'IN_PROCESS', 'AUTHORIZED'].includes(item.status));
+    let payment = open[0] || payments[0];
     if (!payment) return NextResponse.json({ error: 'Ainda não há pagamento para este pedido.' }, { status: 404 });
     if (!payment.externalId) return NextResponse.json({ data: { status: 'PENDING', orderStatus: order.status } });
 
+    let externalId = payment.externalId;
     let providerResult: Awaited<ReturnType<typeof providerPaymentStatus>>;
     try {
       providerResult = await providerPaymentStatus(payment.provider, payment.externalId);
@@ -41,8 +43,17 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
       await recordOrderEvent(order.id, { source: 'payment', type: 'payment.status_lookup.failed', level: 'error', message: `Não foi possível consultar o status no ${payment.provider} (${lookupError instanceof Error ? lookupError.message : 'erro'}).`, data: { paymentId: payment.id, externalId: payment.externalId }, dedupeMs: 15 * 60 * 1000 });
       throw lookupError;
     }
-    const eventId = `status-check:${payment.id}:${providerResult.status}:${payment.externalId}`;
-    const outcome = await processPaymentEvent(payment.provider, eventId, payment.externalId, providerResult.status, providerResult.data, 'status_check');
+    // O cliente pode ter gerado Pix e boleto e pago qualquer um deles: se a cobrança
+    // mais recente não foi paga, procura a que foi entre as outras em aberto.
+    if (providerResult.status !== 'APPROVED') {
+      for (const other of open.slice(1)) {
+        if (!other.externalId) continue;
+        const result = await providerPaymentStatus(other.provider, other.externalId).catch(() => null);
+        if (result?.status === 'APPROVED') { payment = other; externalId = other.externalId; providerResult = result; break; }
+      }
+    }
+    const eventId = `status-check:${payment.id}:${providerResult.status}:${externalId}`;
+    const outcome = await processPaymentEvent(payment.provider, eventId, externalId, providerResult.status, providerResult.data, 'status_check');
     const updated = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
     void logger.info('checkout.payment_status.checked', { orderId: order.id, status: providerResult.status, orderStatus: updated?.status, outcome });
     return NextResponse.json({ data: { status: providerResult.status, orderStatus: updated?.status } });
