@@ -40,6 +40,8 @@ export function PlateInput({ dark = false, productSlug = '' }: { dark?: boolean;
   const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null);
   const [aggregateError, setAggregateError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const id = useId();
   const normalized = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -126,7 +128,11 @@ export function PlateInput({ dark = false, productSlug = '' }: { dark?: boolean;
       if (!nextAggregate) {
         setAggregateError(result.data?.request?.mensagem || 'Não encontramos dados agregados para esta placa. Você ainda pode continuar com a consulta.');
       }
+      // A conta vem antes da escolha da consulta: quem não entrou já vê o cadastro.
+      const authenticated = await fetch('/api/auth/session', { cache: 'no-store' }).then(readJson).then(session => Boolean(session.authenticated)).catch(() => false);
+      setLoggedIn(authenticated);
       setHasSearched(true);
+      if (!authenticated) setAccountOpen(true);
     } catch {
       setError('Falha de rede ao consultar.');
       return;
@@ -172,11 +178,14 @@ export function PlateInput({ dark = false, productSlug = '' }: { dark?: boolean;
           </div>
           {aggregateError && <p>{aggregateError}</p>}
         </> : <p>{aggregateError}</p>}
-        <p>Veja o resumo e o preço da consulta completa. Você não precisa ter cadastro.</p>
+        <p>{loggedIn ? (productSlug ? 'Confira o resumo do pedido e siga para o pagamento.' : 'Agora escolha o tipo de consulta para esta placa.') : 'Entre ou crie sua conta para escolher a consulta.'}</p>
         <div className="journey-actions">
-          <Link className="button" href={checkoutUrl}>Continuar <ArrowRight size={15} /></Link>
+          {loggedIn
+            ? <Link className="button" href={checkoutUrl}>{productSlug ? 'Ver resumo do pedido' : 'Escolher consulta'} <ArrowRight size={15} /></Link>
+            : <button type="button" className="button" onClick={() => setAccountOpen(true)}>Entrar ou criar conta <ArrowRight size={15} /></button>}
         </div>
       </section>
+      <AuthModal open={accountOpen} initialMode="register" plate={normalized} vehicle={String(aggregate?.modelo || '')} onClose={() => setAccountOpen(false)} onSuccess={() => window.location.assign(checkoutUrl)} />
     </div>}
   </>;
 

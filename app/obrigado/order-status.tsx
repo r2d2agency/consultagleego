@@ -8,7 +8,7 @@ import { readJson } from '@/lib/client-response';
 
 type Order = {
   orderId: string; status: 'confirmed' | 'pending' | 'cancelled'; reportReady: boolean;
-  productName: string; productSlug: string; plate: string; email: string; hasAccount: boolean;
+  productName: string; productSlug: string; plate: string; email: string;
   method: string | null; payUrl: string | null; conversion: { value: number; transactionId: string } | null;
 };
 
@@ -114,6 +114,5 @@ export default function OrderStatus({ orderId }: { orderId: string }) {
       {order.reportReady && <a className="button" href={`/api/account/queries/${encodeURIComponent(order.orderId)}/pdf`}><Download size={17}/> Baixar relatório</a>}
       <Link className={`button${order.reportReady ? ' button-outline' : ''}`} href="/minha-conta"><FileText size={17}/> Ir para minha conta</Link>
     </div>
-    {order.hasAccount && <small>Comprou sem cadastro? Enviamos para {order.email} um link para você criar sua senha.</small>}
   </div>;
 }

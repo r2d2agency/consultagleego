@@ -11,9 +11,10 @@ type Props = {
   onSuccess: () => void;
   initialMode?: 'login' | 'register';
   plate?: string;
+  vehicle?: string;
 };
 
-export default function AuthModal({ open, onClose, onSuccess, initialMode = 'login', plate }: Props) {
+export default function AuthModal({ open, onClose, onSuccess, initialMode = 'login', plate, vehicle }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,7 +57,8 @@ export default function AuthModal({ open, onClose, onSuccess, initialMode = 'log
       <button type="button" className="auth-modal-close" onClick={onClose} aria-label="Fechar"><X size={18}/></button>
       <span className="eyebrow">Área do cliente</span>
       <h2>{forgotMode ? 'Recuperar senha' : mode === 'login' ? 'Entre na sua conta.' : 'Crie seu cadastro.'}</h2>
-      <p>{forgotMode ? 'Enviaremos um link seguro para redefinir sua senha.' : mode === 'login' ? 'Use seu e-mail e senha para continuar.' : 'Cadastre-se para acompanhar suas consultas.'}</p>
+      {plate && !forgotMode && <p className="auth-modal-plate">Placa <strong>{plate}</strong>{vehicle && ` · ${vehicle}`}</p>}
+      <p>{forgotMode ? 'Enviaremos um link seguro para redefinir sua senha.' : mode === 'login' ? 'Use seu e-mail e senha para continuar.' : plate ? 'Com a conta criada, você escolhe a consulta e vai para o pagamento.' : 'Cadastre-se para acompanhar suas consultas.'}</p>
       {forgotMode ? <form onSubmit={forgot}>
         <label>E-mail<input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email"/></label>
         {forgotSent && <p className="auth-message auth-success">Link enviado, se houver conta com este e-mail.</p>}

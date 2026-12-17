@@ -812,3 +812,5 @@ footer.footer .brand img,.site-footer .brand img{width:auto !important;height:48
 .contact-sent svg{color:#0d8a5f}
 .contact-sent h2{margin:0;color:#37373a;font-size:1.3rem}
 .contact-sent p{margin:0 0 6px;color:#5f5f64}
+
+.auth-modal .auth-modal-plate{margin:0 0 8px;padding:8px 12px;border-radius:6px;background:#f9f8f7;color:#37373a}

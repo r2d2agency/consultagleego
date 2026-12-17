@@ -29,7 +29,6 @@ export async function GET(request: Request) {
       productSlug: order.product.slug,
       plate: order.plate,
       email: order.customer?.email || '',
-      hasAccount: Boolean(order.customer?.userId),
       method: pending?.method || null,
       payUrl: !confirmed && pending?.provider === 'asaas' ? pending.checkoutUrl : null,
       // Conversão só existe com dinheiro recebido; cupom de 100% não conta.

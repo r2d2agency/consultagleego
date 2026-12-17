@@ -39,7 +39,6 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   const [config, setConfig] = useState<CheckoutConfig | null>(initialConfig);
   const [configError, setConfigError] = useState('');
   const [method, setMethod] = useState<Method | null>(firstMethod(initialConfig));
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
@@ -95,7 +94,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
     fetch('/api/account/profile').then(readJson).then(body => {
       const data = body?.data;
       if (!active || !data) return;
-      setName(data.name || ''); setEmail(data.email || ''); setCpf(data.cpf || ''); setPhone(data.phone || '');
+      setEmail(data.email || ''); setCpf(data.cpf || ''); setPhone(data.phone || '');
       setAddress({ postalCode: data.postalCode || '', street: data.street || '', number: data.number || '', complement: data.complement || '', neighborhood: data.neighborhood || '', city: data.city || '', state: data.state || '' });
     }).catch(() => undefined);
     postJson('/api/checkout/start', { productSlug: product.slug, plate }).catch(() => undefined);
@@ -142,7 +141,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
     setLoading(true); setError('');
     let leaving = false;
     try {
-      const response = await postRepeatable('/api/checkout/prepare', { productSlug: product.slug, plate, chassi: chassi || undefined, name, email, cpf, phone, address, couponCode: coupon?.code || '', legalConsentAccepted: consent });
+      const response = await postRepeatable('/api/checkout/prepare', { productSlug: product.slug, plate, chassi: chassi || undefined, cpf, phone, address, couponCode: coupon?.code || '', legalConsentAccepted: consent });
       const body = await readJson(response);
       if (body.code === 'LOGIN_REQUIRED') { setError(body.error); setLoginOpen(true); return; }
       if (!response.ok || !body.data) throw new Error(body.error || 'Não foi possível preparar o pedido.');
@@ -224,18 +223,14 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
       </aside>
 
       <section className="checkout-card">
+        {!embedded && <Link className="checkout-modal-back" href={`/checkout?placa=${plate}`}><ArrowLeft size={15}/> Trocar consulta</Link>}
         <h2 className="checkout-card-title">Seus dados</h2>
-        {loggedIn ? <p>Comprando como <strong>{email || 'cliente cadastrado'}</strong>.</p>
-          : <p>Você não precisa de cadastro: criamos sua conta depois do pagamento. <button type="button" className="checkout-login-link" onClick={() => setLoginOpen(true)}>Já tenho conta</button></p>}
+        <p>Comprando como <strong>{email || 'cliente cadastrado'}</strong>.</p>
 
         <form onSubmit={submit}>
           <div className="checkout-section">
             <h3><User size={16}/> Comprador</h3>
             <div className="checkout-grid">
-              {!loggedIn && <>
-                <label>Nome completo<input required minLength={3} maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Seu nome"/></label>
-                <label>E-mail<input required type="email" maxLength={160} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@email.com"/><small className="checkout-hint">Avisamos aqui quando o relatório ficar pronto.</small></label>
-              </>}
               <label>CPF ou CNPJ<input required inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value)} placeholder="000.000.000-00"/><small className="checkout-hint">Exigido para emitir a cobrança.</small></label>
               <label>WhatsApp{!isMercadoPago && ' (opcional)'}<input required={isMercadoPago} type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(00) 00000-0000"/></label>
               {product.requiresChassi && <label>Chassi<input required value={chassi} onChange={e => setChassi(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17))} placeholder="17 caracteres" minLength={7} maxLength={17}/><small className="checkout-hint">O Gravame exige o chassi do veículo.</small></label>}
