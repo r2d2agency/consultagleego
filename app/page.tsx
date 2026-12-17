@@ -117,7 +117,7 @@ export default async function Home() {
               </div>
             </div>
             <div className="visual">
-              <img className="car-photo" src="/hero-gleegocar.webp" width={1200} height={900} alt="Mulher mostra no celular uma consulta demonstrativa com sinistro, leilão, restrições e roubo e furto"/>
+              <img className="car-photo" src="/hero-consulta-gleegocar.webp" width={900} height={1200} alt="Mulher mostra no celular uma consulta demonstrativa com sinistro, leilão, restrições e roubo e furto"/>
             </div>
           </div>
         </section>
@@ -192,7 +192,7 @@ export default async function Home() {
               </ul>
               <Link className="button" href="#consultar">Consultar uma placa <ArrowRight size={16} /></Link>
             </div>
-            <div className="proof-photo" role="img" aria-label="Carro visto de lado" />
+            <div className="proof-photo" role="img" aria-label="Sedã cinza estacionado em frente a uma loja de carros" />
           </div>
         </section>
 

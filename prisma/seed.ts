@@ -34,7 +34,7 @@ async function refreshLegacyCopy() {
   const footer = await prisma.setting.findUnique({ where: { key: 'site.footer' } });
   const value = footer?.value;
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.description === 'string') {
-    const current = value.description.trim();
+    const current = value.description.replace(/\s+/g, ' ').trim();
     if (legacyFooterDescriptions.some((text) => current.startsWith(text))) {
       await prisma.setting.update({ where: { key: 'site.footer' }, data: { value: { ...value, description: footerDescription } } });
     }

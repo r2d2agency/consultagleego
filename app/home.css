@@ -706,7 +706,7 @@
 .home-shell .proof-photo {
   min-height: 410px;
   border-radius: 22px;
-  background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1100&q=84');
+  background-image: url('/carro-usado.webp');
   box-shadow: 0 26px 52px rgb(47 47 49 / 13%);
 }
 
@@ -1648,5 +1648,5 @@
 /* A foto da hero termina reta embaixo: encosta na borda da seção. */
 .home-shell .hero .visual{min-height:0;align-self:end;margin-bottom:-74px}
 .home-shell .hero img.car-photo{position:static;display:block;height:auto;max-height:none;object-position:bottom}
-@media (max-width:950px){.home-shell .hero .visual{margin-bottom:-52px}}
+@media (max-width:950px){.home-shell .hero .visual{width:min(100%,480px);margin-bottom:-52px}}
 @media (max-width:630px){.home-shell .hero .visual{margin-bottom:-48px}}
