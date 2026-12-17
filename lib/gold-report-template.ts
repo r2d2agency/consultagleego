@@ -820,12 +820,12 @@ export const MODEL_HTML_TEMPLATE = `
         h.push(fipeSecao(d.historicoFipe));
       }
 
-      h.push((s.qrCode ? '<div class="spec-validacao"><img src="' + esc(s.qrCode) + '" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA CONSULTA GLEEGO</b><br><small>Escaneie o QR Code para conferir os dados básicos e a autenticidade desta consulta.</small>' + (s.validationUrl ? '<br><small>' + esc(s.validationUrl) + '</small>' : '') + '</div></div>' : '') +
+      h.push((s.qrCode ? '<div class="spec-validacao"><img src="' + esc(s.qrCode) + '" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA GLEEGOCAR</b><br><small>Escaneie o QR Code para conferir os dados básicos e a autenticidade desta consulta.</small>' + (s.validationUrl ? '<br><small>' + esc(s.validationUrl) + '</small>' : '') + '</div></div>' : '') +
         '<div class="spec-selos"><span class="selo">✓ QUALIDADE GARANTIDA</span><span class="selo">🔒 SITE SEGURO</span></div>' +
         '<div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</small></div>' +
         '<div class="avisos"><h3>Avisos legais</h3>' +
         '<p>As informações contidas nesta consulta são confidenciais e destinadas exclusivamente ao solicitante da pesquisa ' + (c.clienteNome ? '(' + esc(c.clienteNome) + (c.clienteCnpj ? ' — CNPJ ' + esc(c.clienteCnpj) : '') + ')' : '') + ', para fins legítimos de análise, prevenção à fraude, verificação de procedência veicular e apoio em negociações, sendo vedada sua utilização em desacordo com a legislação vigente.</p>' +
-        '<p>A Consulta Gleego limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
+        '<p>A GleegoCar limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
         '<p>As informações apresentadas possuem caráter exclusivamente informativo e auxiliar, não devendo ser consideradas como único fator decisivo para compra, venda, financiamento, vistoria, transferência ou qualquer outra negociação.</p>' +
         '<p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais, especialmente DETRAN, SENATRAN, instituições financeiras, seguradoras e demais entidades responsáveis.</p>' +
         '</div>');
@@ -1004,7 +1004,7 @@ export const MODEL_HTML_TEMPLATE = `
 
     h.push('<div class="avisos"><h3>Avisos legais</h3>' +
       '<p>As informações contidas nesta consulta são confidenciais e destinadas exclusivamente ao solicitante da pesquisa, para fins legítimos de análise, prevenção à fraude, verificação de procedência veicular e apoio em negociações, sendo vedada sua utilização em desacordo com a legislação vigente.</p>' +
-      '<p>A Consulta Gleego limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
+      '<p>A GleegoCar limita-se a reunir, organizar e transmitir fielmente informações obtidas em bases públicas e privadas disponíveis na data e horário da consulta, não se responsabilizando por alterações posteriores realizadas pelos órgãos competentes ou entidades fornecedoras dos dados.</p>' +
       '<p>As informações apresentadas possuem caráter exclusivamente informativo e auxiliar, não devendo ser consideradas como único fator decisivo para compra, venda, financiamento, vistoria, transferência ou qualquer outra negociação.</p>' +
       '<p>Para veículos registrados em outros estados, podem existir restrições, débitos, bloqueios, sinistros, gravames ou demais apontamentos que somente constem no prontuário oficial no momento da efetiva transferência ou atualização cadastral.</p>' +
       '<p>Esta consulta não substitui a verificação direta junto aos órgãos oficiais, especialmente DETRAN, SENATRAN, instituições financeiras, seguradoras e demais entidades responsáveis.</p>' +

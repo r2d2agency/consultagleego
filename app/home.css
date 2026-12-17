@@ -1624,3 +1624,29 @@
 /* Em tablet não cabe tudo: o botão sai, porque o campo de placa já está logo abaixo */
 .home-shell .menu a{white-space:nowrap}
 @media(min-width:701px) and (max-width:950px){.home-shell .header-cta{display:none}.home-shell .menu{gap:20px}}
+
+/* Verificações agrupadas por categoria */
+.home-shell .check-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.home-shell .check-group{min-width:0;padding:22px;border:1px solid var(--home-line);border-radius:14px;background:var(--home-light)}
+.home-shell .check-group h3{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:16px}
+.home-shell .check-group h3 svg{flex:0 0 auto;color:var(--home-green)}
+.home-shell .check-group ul{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.home-shell .check-group li{display:flex;gap:8px;color:#555559;font-size:13px;line-height:1.5}
+.home-shell .check-group li span{min-width:0}
+.home-shell .check-group li svg{flex:0 0 auto;margin-top:3px;color:var(--home-green)}
+.home-shell .check-groups-cta{margin-top:30px;text-align:center}
+
+/* Indicação de consulta */
+.home-shell .need-list{display:grid;max-width:860px;gap:10px;margin-inline:auto}
+.home-shell .need-item{display:flex;min-width:0;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--home-line);border-radius:12px;background:#fff;font-size:14px}
+.home-shell .need-item span{min-width:0;flex:1}
+.home-shell .need-item strong{color:var(--home-green);text-align:right}
+.home-shell .need-item svg{flex:0 0 auto;color:var(--home-green)}
+.home-shell a.need-item:hover,.home-shell a.need-item:focus-visible{border-color:var(--home-green)}
+@media (max-width:630px){.home-shell .need-item{flex-wrap:wrap;gap:4px 10px}.home-shell .need-item span{flex:1 0 100%}.home-shell .need-item strong{flex:1;text-align:left}}
+
+/* A foto da hero termina reta embaixo: encosta na borda da seção. */
+.home-shell .hero .visual{min-height:0;align-self:end;margin-bottom:-74px}
+.home-shell .hero img.car-photo{position:static;display:block;height:auto;max-height:none;object-position:bottom}
+@media (max-width:950px){.home-shell .hero .visual{margin-bottom:-52px}}
+@media (max-width:630px){.home-shell .hero .visual{margin-bottom:-48px}}

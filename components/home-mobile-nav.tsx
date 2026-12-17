@@ -28,7 +28,7 @@ export default function HomeMobileNav() {
       <Link href="#duvidas" onClick={() => setOpen(false)}>Dúvidas</Link>
       <Link href="/sobre" onClick={() => setOpen(false)}>Sobre</Link>
       <button type="button" onClick={() => void account()}>Minha conta</button>
-      <Link className="button" href="#consultar" onClick={() => setOpen(false)}>Fazer análise <ArrowRight size={15}/></Link>
+      <Link className="button" href="#consultar" onClick={() => setOpen(false)}>Consultar placa <ArrowRight size={15}/></Link>
     </nav>}
     <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={() => { window.location.href = '/minha-conta'; }} />
   </>;

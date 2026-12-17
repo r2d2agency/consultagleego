@@ -13,12 +13,12 @@ export default async function ReportPage() {
   const value = row?.value as { dataUrl?: string } | undefined;
   const pdfUrl = value?.dataUrl?.startsWith('data:application/pdf;base64,') ? '/api/public/example-report' : '';
   return <>
-    <PageHero eyebrow="Demonstração" title="Veja um exemplo de Consulta Gleego." description="Explore uma prévia do relatório e entenda como as informações são organizadas. Todos os dados são fictícios."/>
+    <PageHero eyebrow="Relatório de exemplo" title="Assim é o relatório que você recebe." description="Este modelo usa dados fictícios. Serve para você ver a organização e os status antes de comprar."/>
     <section className="section full-report">
       {pdfUrl ? <div className="example-pdf-viewer"><iframe src={pdfUrl} title="Exemplo de relatório em PDF"/><Link className="button" href={pdfUrl} target="_blank" rel="noopener">Abrir PDF em nova aba <ArrowRight size={16}/></Link></div> : <>
         <div className="report-label">DADOS DEMONSTRATIVOS · ABC1D23</div><ReportPreview/>
       </>}
-      <div className="report-detail-grid"><div><span className="eyebrow">Resumo da consulta</span><h2>Um resultado que ajuda você a fazer as perguntas certas.</h2></div><div><p>O relatório pode apresentar dados cadastrais, apontamentos e informações disponíveis para a consulta escolhida. A disponibilidade varia conforme o produto.</p><Link className="button" href="/consultas">Consultar outro veículo <ArrowRight size={16}/></Link></div></div>
+      <div className="report-detail-grid"><div><span className="eyebrow">Como ler</span><h2>Comece pelo que está marcado com atenção.</h2></div><div><p>Cada item mostra se foi encontrado algum registro. O que aparece depende da consulta escolhida e do que existe nas bases para aquela placa.</p><Link className="button" href="/consultas">Escolher uma consulta <ArrowRight size={16}/></Link></div></div>
     </section>
   </>;
 }

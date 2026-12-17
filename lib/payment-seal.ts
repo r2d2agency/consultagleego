@@ -2,11 +2,11 @@ import { cache } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 
-export type PaymentSeal = { src: string; alt: string };
+export type PaymentSeal = { name: string; src: string; alt: string };
 
 const SEALS: Record<string, PaymentSeal> = {
-  asaas: { src: '/selo-asaas-compra-segura.png', alt: 'Compra segura — Asaas' },
-  mercadopago: { src: '/selo-mercadopago-compra-segura.png', alt: 'Compra segura — Mercado Pago' },
+  asaas: { name: 'Asaas', src: '/selo-asaas-compra-segura.png', alt: 'Compra segura — Asaas' },
+  mercadopago: { name: 'Mercado Pago', src: '/selo-mercadopago-compra-segura.png', alt: 'Compra segura — Mercado Pago' },
 };
 
 /**

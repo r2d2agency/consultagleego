@@ -7,7 +7,7 @@ import { SITE_URL } from '@/lib/site-url';
 import SiteFooter from '@/components/site-footer';
 import { getPublicFooterConfig } from '@/lib/site-footer-config';
 
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/icon.png', apple: '/icon.png' }, title: { default: 'Consulta Gleego | Consulte antes de comprar', template: '%s | Consulta Gleego' }, description: 'Consulte informações veiculares antes de fechar negócio. Escolha o nível de consulta que combina com sua decisão.', alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'pt_BR', siteName: 'Consulta Gleego', title: 'Consulta Gleego | Consulte antes de comprar', description: 'Informação veicular organizada para ajudar você a decidir melhor.' } };
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL), icons: { icon: '/icon.png', apple: '/icon.png' }, title: { default: 'GleegoCar | Histórico do veículo pela placa', template: '%s | GleegoCar' }, description: 'Leilão, sinistro, restrições e roubo e furto em um só relatório. Consulte a placa antes de comprar um carro usado.', alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'pt_BR', siteName: 'GleegoCar', title: 'GleegoCar | Histórico do veículo pela placa', description: 'Leilão, sinistro, restrições e roubo e furto em um só relatório. Consulte a placa antes de comprar um carro usado.' } };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const footerConfig = await getPublicFooterConfig();
@@ -15,7 +15,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Consulta Gleego',
+    name: 'GleegoCar',
     url: SITE_URL,
     logo: `${SITE_URL}/logo-consulta-gleego.png`,
     ...(footerConfig.phone || footerConfig.email ? {

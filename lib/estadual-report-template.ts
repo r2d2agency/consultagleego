@@ -74,7 +74,7 @@ export const ESTADUAL_HTML_TEMPLATE = `
   I.cadeado='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>';
   function render(d){
     var h=[];
-    h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="Consulta Gleego"></div>':'')+
+    h.push('<header class="cabecalho">'+(d.logoUrl?'<div class="logo"><img src="'+esc(d.logoUrl)+'" alt="GleegoCar"></div>':'')+
       '<div class="info"><div><b>CONSULTA Nº:</b> '+esc(d.numero||'-')+'</div><div><b>CONFIDENCIAL PARA:</b> '+esc(d.cliente||'-')+'</div><div><b>REALIZADA EM:</b> '+esc(d.realizadaEm||'-')+'</div></div>'+
       '<div class="placa-mercosul"><div class="topo"><span>MERCOSUL</span><span>BRASIL</span><span class="bandeira"></span></div><div class="num">'+esc(d.placa||'-')+'</div></div></header>');
     if(d.selos&&d.selos.length) h.push('<div class="selos">'+d.selos.map(function(s){return '<div class="selo-alerta">'+reportIcon(d,'judicial',I.cadeado)+'<span>'+esc(s)+'</span></div>'}).join('')+'</div>');
@@ -83,7 +83,7 @@ export const ESTADUAL_HTML_TEMPLATE = `
     h.push(secao('Débitos do veículo','<div class="campos">'+d.debitos.map(campo).join('')+'</div>',I.dinheiro));
     h.push(secao('Restrições','<div class="campos">'+d.restricoes.map(campo).join('')+'</div>',I.info,true));
     if(d.outras&&d.outras.length) h.push(secao('OUTRAS RESTRIÇÕES','<div class="campos">'+d.outras.map(campo).join('')+'</div>',I.info));
-    if(d.qrCode){h.push('<div class="spec-validacao"><img src="'+esc(d.qrCode)+'" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA CONSULTA GLEEGO</b><small>Escaneie o QR Code para conferir a autenticidade.</small>'+(d.validationUrl?'<small>'+esc(d.validationUrl)+'</small>':'')+'</div></div>')}
+    if(d.qrCode){h.push('<div class="spec-validacao"><img src="'+esc(d.qrCode)+'" alt="QR Code de validação"/><div><b>CONSULTA ORIGINAL E VALIDADA PELA GLEEGOCAR</b><small>Escaneie o QR Code para conferir a autenticidade.</small>'+(d.validationUrl?'<small>'+esc(d.validationUrl)+'</small>':'')+'</div></div>')}
     h.push('<div class="spec-selos"><div class="selo-qualidade"><svg viewBox="0 0 48 48"><path fill="#d4a017" d="M24 3l5 11 12 1.5-9 8.5 2.5 12L24 30l-10.5 6 2.5-12-9-8.5L19 14z"/><path fill="#fff" d="M18 23l4 4 8-8" stroke="#fff" stroke-width="2"/></svg><span><b>Qualidade Garantida</b><small>Informação segura em tempo real</small></span></div><div class="selo-site"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-10 10v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6A10 10 0 0 0 12 2zm-1 13l-3-3 1.4-1.4 1.6 1.6 5.6-5.6L18 8z"/></svg><span>SITE SEGURO<small>dados criptografados por SSL</small></span></div></div><div class="spec-fim">FIM DESTA PESQUISA.<br><small style="font-size:9px;font-weight:400">R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</small></div>');
     document.getElementById('relatorio').innerHTML=h.join('');
   }

@@ -14,7 +14,7 @@ async function sendEmail(email: string, subject: string, text: string, html: str
   ]);
 }
 
-const BRAND = { name: 'Consulta Gleego', logo: '/logo-consulta-gleego-clara.png', primary: '#1f1f21', accent: '#ff6200', muted: '#6a6a6f', text: '#464649' };
+const BRAND = { name: 'GleegoCar', logo: '/logo-consulta-gleego-clara.png', primary: '#1f1f21', accent: '#ff6200', muted: '#6a6a6f', text: '#464649' };
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] as string);
@@ -46,7 +46,7 @@ function emailLayout(opts: { title: string; subtitle?: string; accent: string; b
         </td></tr>
         <tr><td style="padding:18px 28px 24px;border-top:1px solid #eceae9">
           <p style="margin:0;color:#8f8f95;font-size:11px;line-height:1.6">
-            ${BRAND.name} · Sua tranquilidade é nosso foco.<br>
+            ${BRAND.name} · A placa conta a história.<br>
             Este e-mail foi enviado porque você realizou uma consulta em nossa plataforma.<br>
             Em caso de dúvidas, responda a este e-mail.
           </p>
@@ -58,11 +58,11 @@ function emailLayout(opts: { title: string; subtitle?: string; accent: string; b
 }
 
 export async function sendLoginCode(email: string, code: string) {
-  await sendEmail(email, 'Seu código de acesso | Consulta Gleego', `Seu código de acesso é ${code}. Ele expira em 10 minutos.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Use este código para acessar sua conta:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>O código expira em 10 minutos.</p></div>`);
+  await sendEmail(email, 'Seu código de acesso | GleegoCar', `Seu código de acesso é ${code}. Ele expira em 10 minutos.`, `<div style="font-family:Arial,sans-serif"><h2>GleegoCar</h2><p>Use este código para acessar sua conta:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>O código expira em 10 minutos.</p></div>`);
 }
 
 export async function sendPasswordReset(email: string, resetUrl: string) {
-  await sendEmail(email, 'Redefina sua senha | Consulta Gleego', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
+  await sendEmail(email, 'Redefina sua senha | GleegoCar', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>GleegoCar</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
 }
 
 /** Mensagem do formulário de contato. Responder ao e-mail já fala com o cliente. */
@@ -78,15 +78,15 @@ export async function sendAccountCreated(email: string, name: string, passwordUr
   const body = `<p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Olá, <strong>${firstName}</strong>! Seu pagamento foi confirmado e criamos sua conta para você acompanhar a consulta e baixar o relatório quando quiser.</p>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Crie sua senha para entrar com o e-mail <strong>${escapeHtml(email)}</strong>. O link vale por ${validDays} dias. Depois disso, use "Esqueci minha senha" na tela de login.</p>`;
   const html = emailLayout({ title: 'Sua conta foi criada', accent: BRAND.accent, body, cta: { label: 'Criar minha senha', url: passwordUrl } });
-  await sendEmail(email, 'Crie sua senha de acesso | Consulta Gleego', `Olá! Seu pagamento foi confirmado e criamos sua conta. Crie sua senha em: ${passwordUrl} (o link vale por ${validDays} dias).`, html);
+  await sendEmail(email, 'Crie sua senha de acesso | GleegoCar', `Olá! Seu pagamento foi confirmado e criamos sua conta. Crie sua senha em: ${passwordUrl} (o link vale por ${validDays} dias).`, html);
 }
 
 export async function sendBonusAccess(email: string, name: string, accessUrl: string, temporaryPassword: string) {
-  await sendEmail(email, 'Sua consulta foi liberada | Consulta Gleego', `Olá, ${name}. Sua consulta foi liberada. Acesse ${accessUrl} com o e-mail ${email} e a senha temporária ${temporaryPassword}. No primeiro acesso, você deverá trocar a senha.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Olá, ${name}.</p><p>Sua consulta foi liberada pela nossa equipe.</p><p><a href="${accessUrl}">Acessar minha conta</a></p><p>E-mail: <strong>${email}</strong></p><p>Senha temporária: <strong>${temporaryPassword}</strong></p><p>Troque a senha no primeiro acesso.</p></div>`);
+  await sendEmail(email, 'Sua consulta foi liberada | GleegoCar', `Olá, ${name}. Sua consulta foi liberada. Acesse ${accessUrl} com o e-mail ${email} e a senha temporária ${temporaryPassword}. No primeiro acesso, você deverá trocar a senha.`, `<div style="font-family:Arial,sans-serif"><h2>GleegoCar</h2><p>Olá, ${name}.</p><p>Sua consulta foi liberada pela nossa equipe.</p><p><a href="${accessUrl}">Acessar minha conta</a></p><p>E-mail: <strong>${email}</strong></p><p>Senha temporária: <strong>${temporaryPassword}</strong></p><p>Troque a senha no primeiro acesso.</p></div>`);
 }
 
 export async function sendSmtpTest(email: string) {
-  await sendEmail(email, 'Teste de configuração de e-mail | Consulta Gleego', 'A configuração de e-mail foi validada com sucesso.', '<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>A configuração de e-mail foi validada com sucesso.</p></div>');
+  await sendEmail(email, 'Teste de configuração de e-mail | GleegoCar', 'A configuração de e-mail foi validada com sucesso.', '<div style="font-family:Arial,sans-serif"><h2>GleegoCar</h2><p>A configuração de e-mail foi validada com sucesso.</p></div>');
 }
 
 export async function sendQueryProcessing(email: string, name: string, plate: string, productName: string) {
@@ -101,7 +101,7 @@ export async function sendQueryProcessing(email: string, name: string, plate: st
       <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #eceae9"><span style="display:inline-block;padding:4px 10px;background:#f3eeeb;color:#616166;border-radius:20px;font-size:11px;font-weight:800">Processando</span></td></tr>
     </table>`;
   const html = emailLayout({ title: 'Processando sua consulta', subtitle: `${productName} · placa ${plate}`, accent: '#616166', body });
-  await sendEmail(email, 'Processando sua consulta | Consulta Gleego', text, html);
+  await sendEmail(email, 'Processando sua consulta | GleegoCar', text, html);
 }
 
 export async function sendQueryInAnalysis(email: string, name: string, plate: string, productName: string) {
@@ -116,7 +116,7 @@ export async function sendQueryInAnalysis(email: string, name: string, plate: st
       <tr><td style="padding:12px 16px;color:${BRAND.muted};font-size:12px;border-top:1px solid #eceae9">Status</td><td style="padding:12px 16px;text-align:right;border-top:1px solid #eceae9"><span style="display:inline-block;padding:4px 10px;background:#fff3d6;color:#9b7739;border-radius:20px;font-size:11px;font-weight:800">Em análise técnica</span></td></tr>
     </table>`;
   const html = emailLayout({ title: 'Sua consulta está em análise técnica', subtitle: `${productName} · placa ${plate}`, accent: '#9b7739', body });
-  await sendEmail(email, 'Sua consulta está em análise técnica | Consulta Gleego', text, html);
+  await sendEmail(email, 'Sua consulta está em análise técnica | GleegoCar', text, html);
 }
 
 export async function sendQueryCompleted(email: string, name: string, plate: string, productName: string, reportUrl: string) {
@@ -131,7 +131,7 @@ export async function sendQueryCompleted(email: string, name: string, plate: str
     </table>
     <p style="color:${BRAND.text};line-height:1.6;margin:0 0 8px">Você pode visualizar e baixar o laudo diretamente na plataforma.</p>`;
   const html = emailLayout({ title: 'Sua consulta foi concluída', subtitle: `${productName} · placa ${plate}`, accent: '#10815a', body, cta: { label: 'Ver relatório', url: reportUrl } });
-  await sendEmail(email, 'Sua consulta foi concluída | Consulta Gleego', text, html);
+  await sendEmail(email, 'Sua consulta foi concluída | GleegoCar', text, html);
 }
 
 type PaymentChargeEmail = {
@@ -187,5 +187,5 @@ export async function sendPaymentChargeEmail(email: string, charge: PaymentCharg
     ${acao}
     <p style="color:#8f8f95;font-size:12px;margin-top:24px;border-top:1px solid #eceae9;padding-top:14px">Se você não reconhece esta cobrança, entre em contato com a gente.</p>
   </div>`;
-  await sendEmail(email, `Sua cobrança de ${valor} está pronta | Consulta Gleego`, text, html);
+  await sendEmail(email, `Sua cobrança de ${valor} está pronta | GleegoCar`, text, html);
 }

@@ -1,6 +1,6 @@
-/** Dados institucionais centralizados da Consulta Gleego. */
+/** Dados institucionais centralizados da GleegoCar. */
 export const companyInfo = {
-  name: 'Consulta Gleego',
+  name: 'GleegoCar',
   legalName: 'R2D2 Agency Ltda',
   cnpj: '54.609.030/0001-29',
   cnpjLabel: 'CNPJ 54.609.030/0001-29',

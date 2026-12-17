@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Brand = Record<string, string>;
-const defaults: Brand = { name: 'Consulta Gleego', tagline: 'Sua tranquilidade é nosso foco.', logoLight: '/logo-consulta-gleego.png', logoDark: '/logo-consulta-gleego.png', primary: '#333335', accent: '#ff6200', email: '', phone: '' };
+const defaults: Brand = { name: 'GleegoCar', tagline: 'A placa conta a história.', logoLight: '/logo-consulta-gleego.png', logoDark: '/logo-consulta-gleego.png', primary: '#333335', accent: '#ff6200', email: '', phone: '' };
 
 async function readResponse(response: Response) { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.'); return data; }
 

@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function FaqPage() {
   const items = await getPublishedFaqs();
-  return <GenericContent eyebrow="Central de ajuda" title="Perguntas frequentes." description="Encontre respostas sobre consultas, resultados, pagamento e segurança.">
+  return <GenericContent eyebrow="Dúvidas" title="Respostas rápidas antes de você consultar." description="Como funciona a consulta, o que vem no relatório e como é o pagamento.">
     <SearchBar />
-    <div className="faq-category"><span className="eyebrow">Consultas e resultados</span>
+    <div className="faq-category"><span className="eyebrow">Todas as dúvidas</span>
       {items.length ? <FAQ items={items} /> : <p className="customer-empty-card">Nenhuma pergunta publicada ainda.</p>}
     </div>
   </GenericContent>;

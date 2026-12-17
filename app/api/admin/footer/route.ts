@@ -5,8 +5,8 @@ import { companyInfo } from '@/lib/company-info';
 
 const KEY = 'site.footer';
 const defaults = {
-  description: 'Informação para você decidir melhor antes de comprar um veículo.',
-  copyright: '© 2026 Consulta Gleego.',
+  description: 'A GleegoCar é um serviço privado de consulta veicular da R2D2 Agency Ltda. (CNPJ 54.609.030/0001-29). Não somos órgão público e não temos ligação com DETRAN, Senatran ou outras empresas de consulta veicular. Os relatórios reúnem dados de fornecedores especializados, a partir de bases públicas e privadas, de acordo com a consulta contratada. Os pagamentos são processados pelo Asaas; a GleegoCar não coleta dados de cartão.',
+  copyright: '© 2026 GleegoCar.',
   address: companyInfo.address,
   social: { instagram: '', facebook: '', youtube: '', linkedin: '', whatsapp: '' },
   columns: [
