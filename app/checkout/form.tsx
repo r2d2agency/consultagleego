@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CarFront, Check, CreditCard, ExternalLink, LoaderCircle, LockKeyhole, MapPin, QrCode, Receipt, Scale, ShieldCheck, Tag, User } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/catalog';
 import AuthModal from '@/components/auth-modal';
 import type { CheckoutConfig } from '@/lib/checkout-config';
-import { readJson } from '@/lib/client-response';
+import { postRepeatable, readJson } from '@/lib/client-response';
 import { companyInfo } from '@/lib/company-info';
 import { captureAttribution, sendAdsConversion, trackEvent } from '@/lib/tracking';
 import PaymentMethodSelector from './payment-method-selector';
@@ -79,10 +79,11 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
   const hasInitialConfig = Boolean(initialConfig);
   useEffect(() => { captureAttribution(); if (!hasInitialConfig) void loadConfig(); }, [loadConfig, hasInitialConfig]);
 
-  // Quem volta da página do Asaas pelo botão do navegador encontra a tela como
-  // estava ao sair: sem isto, o botão ficaria preso em "Abrindo o pagamento".
+  // Quem volta da página do Asaas pelo botão do navegador pode encontrar esta
+  // tela congelada como estava ao sair: leva para a página do pedido.
+  const orderPage = useRef('');
   useEffect(() => {
-    const onShow = (event: PageTransitionEvent) => { if (event.persisted) setLoading(false); };
+    const onShow = (event: PageTransitionEvent) => { if (!event.persisted) return; if (orderPage.current) window.location.replace(orderPage.current); else setLoading(false); };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
@@ -141,7 +142,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
     setLoading(true); setError('');
     let leaving = false;
     try {
-      const response = await postJson('/api/checkout/prepare', { productSlug: product.slug, plate, chassi: chassi || undefined, name, email, cpf, phone, address, couponCode: coupon?.code || '', legalConsentAccepted: consent });
+      const response = await postRepeatable('/api/checkout/prepare', { productSlug: product.slug, plate, chassi: chassi || undefined, name, email, cpf, phone, address, couponCode: coupon?.code || '', legalConsentAccepted: consent });
       const body = await readJson(response);
       if (body.code === 'LOGIN_REQUIRED') { setError(body.error); setLoginOpen(true); return; }
       if (!response.ok || !body.data) throw new Error(body.error || 'Não foi possível preparar o pedido.');
@@ -150,7 +151,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
       const thankYou = `/obrigado?pedido=${encodeURIComponent(orderId)}`;
 
       if (total <= 0) {
-        const free = await postJson('/api/checkout/payment', { orderId });
+        const free = await postRepeatable('/api/checkout/payment', { orderId });
         const freeBody = await readJson(free);
         if (!free.ok) throw new Error(freeBody.error || 'Não foi possível confirmar o pedido.');
         leaving = true; window.location.assign(thankYou);
@@ -164,12 +165,16 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
         setOfflineOrderId(orderId);
         return;
       }
-      const charge = await postJson('/api/checkout/asaas-payment', { orderId, method });
+      const charge = await postRepeatable('/api/checkout/asaas-payment', { orderId, method });
       const chargeBody = await readJson(charge);
       if (!charge.ok || !chargeBody.data?.redirectUrl) throw new Error(chargeBody.error || 'Não foi possível abrir a página de pagamento.');
       trackEvent('begin_checkout', { ...item, item_id: product.slug });
       // Segura a saída por no máximo 800 ms, só para a conversão ser enviada.
       await sendAdsConversion('begin_checkout', item, 800);
+      // O "voltar" do navegador cai na página do pedido, mesmo se o Asaas não
+      // trouxer o cliente de volta sozinho.
+      orderPage.current = thankYou;
+      window.history.replaceState(null, '', thankYou);
       leaving = true; window.location.assign(chargeBody.data.redirectUrl);
     } catch (e) { setError(e instanceof Error && e.message ? e.message : 'Não foi possível continuar. Tente novamente.'); }
     finally { if (!leaving) setLoading(false); }
@@ -289,7 +294,7 @@ export default function CheckoutForm({ product, plate, embedded = false, onBack,
             {loading ? <LoaderCircle className="spin" size={17}/> : config?.provider === 'asaas' && !isFree ? <ExternalLink size={17}/> : <LockKeyhole size={17}/>}
             {loading ? ' Aguarde…' : isFree ? ' Confirmar pedido' : config?.provider === 'asaas' ? ` Pagar ${brl(totalCents)} no Asaas` : ` Continuar para pagamento`}
           </button>
-          {config?.provider === 'asaas' && !isFree && <p className="checkout-redirect-note">Você será levado à página de pagamento do Asaas (asaas.com) e voltará para cá depois de pagar. Não pedimos nem guardamos dados de cartão neste site.</p>}
+          {config?.provider === 'asaas' && !isFree && <p className="checkout-redirect-note">Você será levado à página de pagamento do Asaas (asaas.com) e voltará para cá depois de pagar. Se não voltar sozinho, use o botão voltar do navegador. Não pedimos nem guardamos dados de cartão neste site.</p>}
         </form>
       </section>
     </div>

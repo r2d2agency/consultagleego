@@ -102,7 +102,7 @@ export default function OrderStatus({ orderId }: { orderId: string }) {
     <h1>Aguardando confirmação do pagamento</h1>
     <p>{order.method === 'boleto' ? 'O boleto pode levar até 3 dias úteis para ser compensado.' : 'A confirmação costuma chegar em poucos instantes.'} Esta página atualiza sozinha e avisaremos em <strong>{order.email}</strong> quando o relatório estiver pronto.</p>
     {summary}
-    {order.payUrl && <div className="thank-you-actions"><a className="button button-outline" href={order.payUrl}>Ainda não paguei: abrir pagamento no Asaas</a></div>}
+    {order.payUrl && <div className="thank-you-actions"><a className="button button-outline" href={order.payUrl}>Ainda não paguei: abrir pagamento no Asaas</a><Link className="button button-outline" href={`/checkout?placa=${order.plate}&produto=${encodeURIComponent(order.productSlug)}`}>Trocar forma de pagamento</Link></div>}
   </div>;
 
   return <div className="thank-you-card" role="status" aria-live="polite">
