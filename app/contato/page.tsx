@@ -1,4 +1,16 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Contato', alternates: { canonical: '/contato' } };
+import { CompanyContact } from '@/components/company-contact';
 import { GenericContent } from '@/components/page-blocks';
-export default function ContactPage() { return <GenericContent eyebrow="Fale com a gente" title="Como podemos ajudar?" description="Envie sua mensagem. Este formulário está preparado para receber a integração de atendimento."><form className="contact-form"><label>Nome<input required placeholder="Seu nome"/></label><label>E-mail<input required type="email" placeholder="voce@email.com"/></label><label>Telefone<input placeholder="(00) 00000-0000"/></label><label>Assunto<select defaultValue=""><option value="" disabled>Selecione um assunto</option><option>Sobre uma consulta</option><option>Suporte</option><option>Parcerias</option></select></label><label className="wide">Mensagem<textarea required rows={6} placeholder="Como podemos ajudar?"/></label><button className="button" type="submit">Enviar mensagem</button></form></GenericContent>; }
+import { getPublicFooterConfig } from '@/lib/site-footer-config';
+import ContactForm from './contact-form';
+
+export const metadata: Metadata = { title: 'Contato', alternates: { canonical: '/contato' } };
+export const dynamic = 'force-dynamic';
+
+export default async function ContactPage() {
+  const footer = await getPublicFooterConfig();
+  return <GenericContent eyebrow="Fale com a gente" title="Como podemos ajudar?" description="Envie sua mensagem e responderemos por e-mail.">
+    <ContactForm />
+    <div className="legal-copy"><h2>Outros dados de contato</h2><CompanyContact footer={footer} /></div>
+  </GenericContent>;
+}

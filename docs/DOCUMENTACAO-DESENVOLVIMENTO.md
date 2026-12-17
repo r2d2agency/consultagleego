@@ -360,6 +360,8 @@ Após **15 minutos** sem resposta final, a consulta vai para `IN_ANALYSIS` (mesa
 |--------|--------|
 | `sendLoginCode` | Código de acesso por e-mail |
 | `sendPasswordReset` | Recuperação de senha |
+| `sendAccountCreated` | Link para criar a senha de quem comprou sem cadastro |
+| `sendContactMessage` | Formulário de contato; vai para o e-mail do rodapé (ou o remetente do SMTP), com resposta para o cliente |
 | `sendBonusAccess` | Consulta bonificada criada pelo admin (com senha temporária) |
 | `sendPaymentChargeEmail` | Cobrança Pix/boleto/link ou confirmação de cartão |
 | `sendQueryProcessing` | Consulta em processamento na Company |
@@ -438,6 +440,7 @@ No admin, **Pedidos → Ver histórico** (ou **Pagamentos → Ver histórico**) 
 | Grupo | Rotas | Acesso |
 |-------|-------|--------|
 | Autenticação | `/api/auth/{login,logout,register,quick-register,request-code,verify-code,forgot-password,reset-password,session}` | Público / sessão |
+| Contato | `POST /api/contact` | Público, com limite por IP |
 | Checkout | `/api/checkout/{start,config,prepare,payment,asaas-payment,offline-payment,payment-status,order-status,cep,coupon,validate-coupon}` | Sessão ou cookie de visitante (`start`: logado) |
 | Conta | `/api/account/{profile,change-password,force-password,payments,aggregates,orders/[id],queries,queries/[orderId]/{pdf,refresh,report}}` | Cliente logado |
 | Webhooks | `/api/webhooks/{mercadopago,asaas,company-conferi}`, `/api/public/webhooks/conferi` | Assinatura/token do provedor |

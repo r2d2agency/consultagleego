@@ -802,3 +802,13 @@ footer.footer .brand img,.site-footer .brand img{width:auto !important;height:48
 .thank-you-summary div{display:flex;justify-content:space-between;gap:16px;font-size:.86rem}
 .thank-you-summary dt{color:#737378}.thank-you-summary dd{margin:0;color:#37373a;font-weight:700;text-align:right;overflow-wrap:anywhere}
 .thank-you-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+
+/* Contato */
+.contact-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.contact-form .form-error{margin:0}
+.contact-form .button{justify-self:start}
+.contact-form+.legal-copy,.contact-sent+.legal-copy{margin-top:46px}
+.contact-sent{display:grid;justify-items:start;gap:10px;max-width:730px;padding:28px;border:1px solid #bfe6d3;border-radius:10px;background:#f0faf5}
+.contact-sent svg{color:#0d8a5f}
+.contact-sent h2{margin:0;color:#37373a;font-size:1.3rem}
+.contact-sent p{margin:0 0 6px;color:#5f5f64}

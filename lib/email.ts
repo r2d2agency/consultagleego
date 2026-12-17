@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { getSmtpConfiguration } from '@/lib/smtp-settings';
 
-async function sendEmail(email: string, subject: string, text: string, html: string) {
+async function sendEmail(email: string, subject: string, text: string, html: string, replyTo?: string) {
   const settings = await getSmtpConfiguration();
   if (!settings) {
     if (process.env.NODE_ENV !== 'production') return;
@@ -9,7 +9,7 @@ async function sendEmail(email: string, subject: string, text: string, html: str
   }
   const transport = nodemailer.createTransport({ host: settings.host, port: settings.port, secure: settings.secure, auth: { user: settings.user, pass: settings.password }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
   await Promise.race([
-    transport.sendMail({ from: settings.from, to: email, subject, text, html }),
+    transport.sendMail({ from: settings.from, to: email, subject, text, html, ...(replyTo ? { replyTo } : {}) }),
     new Promise((_, reject) => setTimeout(() => reject(new Error('SMTP_TIMEOUT')), 20000)),
   ]);
 }
@@ -63,6 +63,14 @@ export async function sendLoginCode(email: string, code: string) {
 
 export async function sendPasswordReset(email: string, resetUrl: string) {
   await sendEmail(email, 'Redefina sua senha | Consulta Gleego', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
+}
+
+/** Mensagem do formulário de contato. Responder ao e-mail já fala com o cliente. */
+export async function sendContactMessage(to: string, contact: { name: string; email: string; phone: string; subject: string; message: string }) {
+  const rows = [['Nome', contact.name], ['E-mail', contact.email], ['Telefone', contact.phone || 'Não informado'], ['Assunto', contact.subject]];
+  const text = `${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}\n\n${contact.message}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:${BRAND.text}"><h2 style="color:${BRAND.primary}">Nova mensagem pelo site</h2>${rows.map(([label, value]) => `<p style="margin:0 0 6px"><strong>${label}:</strong> ${escapeHtml(value)}</p>`).join('')}<p style="margin:18px 0 0;padding-top:16px;border-top:1px solid #eceae9;line-height:1.6;white-space:pre-wrap">${escapeHtml(contact.message)}</p></div>`;
+  await sendEmail(to, `[Contato] ${contact.subject} — ${contact.name}`, text, html, contact.email);
 }
 
 export async function sendAccountCreated(email: string, name: string, passwordUrl: string, validDays: number) {

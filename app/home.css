@@ -1616,3 +1616,11 @@
 .home-shell .hero-grid{overflow:visible}
 .home-shell .visual{overflow:visible}
 .home-shell img.car-photo{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:transparent;border-radius:0;box-shadow:none;clip-path:none;-webkit-mask-image:none;mask-image:none}
+
+/* Cabeçalho no celular: logo, botão e menu cabem; "Minha conta" fica no menu */
+.home-shell .headrow>a:first-child{flex:none}
+.home-shell .header-cta{white-space:nowrap}
+@media(max-width:700px){.home-shell .home-header .header-login{display:none}.home-shell .home-mobile-nav-button{flex:none}.home-shell .header-cta{margin-left:auto}}
+/* Em tablet não cabe tudo: o botão sai, porque o campo de placa já está logo abaixo */
+.home-shell .menu a{white-space:nowrap}
+@media(min-width:701px) and (max-width:950px){.home-shell .header-cta{display:none}.home-shell .menu{gap:20px}}
