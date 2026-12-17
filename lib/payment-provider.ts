@@ -27,25 +27,6 @@ export function asaasHost(environment: PaymentEnvironment) {
   return environment === 'sandbox' ? 'https://api-sandbox.asaas.com' : 'https://api.asaas.com';
 }
 
-export type InstallmentPlan = {
-  quantity: number;
-  rate: number;
-  amount: number;
-  total: number;
-  recommended: boolean;
-  interestFree: boolean;
-};
-
-export type InstallmentOption = {
-  quantity: number;
-  label: string;
-  amount: number;
-  total: number;
-  rate: number;
-  interestFree: boolean;
-  recommended: boolean;
-};
-
 function decryptSecret(value: unknown) {
   if (typeof value !== 'string' || !value) return '';
   try {
@@ -78,7 +59,8 @@ export async function getPaymentConfiguration() {
       publicKey: value?.mercadopago?.publicKey || '',
       webhookSecret: decryptSecret(value?.mercadopago?.webhookSecret),
       methods: {
-        card: value?.mercadopago?.methods?.card !== false,
+        // Cartão só na página hospedada do Asaas: o site não coleta dados de cartão.
+        card: false,
         pix: value?.mercadopago?.methods?.pix !== false,
         boleto: value?.mercadopago?.methods?.boleto !== false,
       },
@@ -275,93 +257,12 @@ export function normalizeProviderStatus(raw: any): NormalizedPaymentStatus {
  * cartão passam por `CONFIRMED` antes. Os dois significam pedido pago.
  */
 export function asaasPaymentStatus(raw: any): NormalizedPaymentStatus {
+  if (raw?.deleted === true) return 'CANCELLED';
   const status = String(raw?.status || '').toUpperCase();
   if (['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'].includes(status)) return 'APPROVED';
   if (['REFUNDED', 'REFUND_REQUESTED'].includes(status)) return 'REFUNDED';
   if (['OVERDUE', 'DELETED'].includes(status)) return 'CANCELLED';
   return 'PENDING';
-}
-
-export type CardPaymentInput = {
-  cardToken: string;
-  paymentMethodId: string;
-  installments: number;
-  payerEmail: string;
-  payerIdentification: { type: string; number: string };
-  notificationUrl?: string;
-};
-
-export async function createCardPayment(orderId: string, input: CardPaymentInput) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { product: true, customer: true } });
-  if (!order) { void logger.error('payment.card.order_not_found', { orderId }); throw new Error('ORDER_NOT_FOUND'); }
-  if (order.status !== 'PENDING' || order.isBonus) { void logger.error('payment.card.order_not_payable', { orderId, status: order.status, isBonus: order.isBonus }); throw new Error('ORDER_NOT_PAYABLE'); }
-  const config = await getPaymentConfiguration();
-  if (config.activeProvider !== 'mercadopago' || !config.mercadopago.accessToken) { void logger.error('payment.card.provider_not_configured', { orderId, activeProvider: config.activeProvider, hasAccessToken: Boolean(config.mercadopago.accessToken) }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
-  if (!config.mercadopago.methods.card) { void logger.error('payment.card.method_disabled', { orderId }); throw new Error('PAYMENT_METHOD_DISABLED'); }
-  // A chave inclui o método para que cartão, Pix e boleto gerem transações
-  // distintas do mesmo pedido, sem sobrescrever uma a outra.
-  const idempotencyKey = `order:${order.id}:card`;
-  const amount = order.totalCents ?? order.amountCents;
-  if (!Number.isFinite(amount) || amount <= 0) { void logger.error('payment.card.invalid_amount', { orderId, amount }); throw new Error('ORDER_INVALID_AMOUNT'); }
-  const absoluteAmount = (amount / 100).toFixed(2);
-  // O Mercado Pago exige o e-mail do pagador; sem ele a cobrança é recusada.
-  const payerEmail = (input.payerEmail || order.customer?.email || '').trim();
-  if (!payerEmail) { void logger.error('payment.card.missing_payer_email', { orderId }); throw new Error('PAYER_EMAIL_REQUIRED'); }
-  let response: Response;
-  try {
-    response = await fetch(`${mpHost(config.environment)}/v1/orders`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.mercadopago.accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey },
-      body: JSON.stringify({
-        type: 'online',
-        processing_mode: 'automatic',
-        total_amount: absoluteAmount,
-        external_reference: order.id,
-        transactions: {
-          payments: [{
-            amount: absoluteAmount,
-            payment_method: {
-              id: input.paymentMethodId,
-              type: 'credit_card',
-              token: input.cardToken,
-              installments: input.installments,
-            },
-          }],
-        },
-        payer: { email: payerEmail, identification: input.payerIdentification },
-        // A Orders API não aceita notification_url no topo do payload; o campo correto é config.online.callback_url.
-        ...(input.notificationUrl ? { config: { online: { callback_url: input.notificationUrl } } } : {}),
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch (fetchError) {
-    const name = fetchError instanceof Error ? fetchError.name : '';
-    const message = fetchError instanceof Error ? fetchError.message : '';
-    void logger.error('payment.card.network_error', { name, message: message.slice(0, 200), method: input.paymentMethodId, orderId });
-    throw new Error(name === 'TimeoutError' || /timeout|abort/i.test(message) ? 'MP_TIMEOUT' : 'MP_UNREACHABLE');
-  }
-  const { raw: rawResponse, text: rawText } = await readProviderBody(response);
-  if (!response.ok) {
-    const cause = extractProviderCause(rawResponse);
-    void logger.error('payment.card.provider_rejected', { httpStatus: response.status, method: input.paymentMethodId, orderId, cause: cause || 'sem detalhe', body: rawText.slice(0, 400) });
-    throw new Error(cause ? `MP_ERROR: ${cause}` : 'PAYMENT_PROVIDER_ERROR');
-  }
-  const orderExternalId = String((rawResponse as any).id || '');
-  if (!orderExternalId) { void logger.error('payment.card.missing_external_id', { orderId, httpStatus: response.status }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
-  const paymentRaw = (rawResponse as any).transactions?.payments?.[0];
-  const status = normalizeProviderStatus(paymentRaw);
-  const externalId = extractProviderPaymentId(rawResponse, orderExternalId);
-  const payment = await prisma.payment.upsert({ where: { idempotencyKey }, create: { orderId, provider: 'mercadopago', externalId, providerOrderId: orderExternalId, method: input.paymentMethodId, installments: input.installments, status, amountCents: amount, idempotencyKey, rawResponse }, update: { externalId, providerOrderId: orderExternalId, method: input.paymentMethodId, installments: input.installments, status, rawResponse } });
-  void logger.info('payment.card.created', { orderId, method: input.paymentMethodId, installments: input.installments, amountCents: amount, providerOrderId: orderExternalId, providerPaymentId: externalId, status, sendWebhook: Boolean(input.notificationUrl) });
-
-  // A Orders API devolve o status final na própria resposta. Processar aqui
-  // evita depender apenas do webhook (que pode chegar depois do redirecionamento
-  // e deixar o pedido como PENDING na tela do cliente).
-  if (['APPROVED', 'AUTHORIZED', 'IN_PROCESS'].includes(status)) {
-    const { processPaymentEvent } = await import('@/lib/payment-webhook');
-    await processPaymentEvent('mercadopago', `card:${payment.id}:${externalId}`, externalId, status, rawResponse, 'card_checkout');
-  }
-  return { payment, status };
 }
 
 export type OfflinePaymentInput = {
@@ -585,61 +486,6 @@ async function fetchOfflinePaymentDetails(environment: PaymentEnvironment, acces
   return { qrCode: '', qrCodeBase64: '', ticketUrl: '' };
 }
 
-/**
- * Cria um checkout hospedado no provedor (redirecionamento do cliente).
- *
- * Só o Asaas usa esse fluxo: o Mercado Pago é integrado no navegador via
- * tokenização do cartão e confirmação direta na API, sem checkout hospedado.
- */
-export async function createPaymentCheckout(orderId: string, baseUrl: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { product: true, customer: true } });
-  if (!order) { void logger.error('payment.checkout.order_not_found', { orderId }); throw new Error('ORDER_NOT_FOUND'); }
-  if (order.status !== 'PENDING' || order.isBonus) { void logger.error('payment.checkout.order_not_payable', { orderId, status: order.status, isBonus: order.isBonus }); throw new Error('ORDER_NOT_PAYABLE'); }
-  const config = await getPaymentConfiguration();
-  if (config.activeProvider !== 'asaas') { void logger.error('payment.checkout.provider_not_configured', { orderId, activeProvider: config.activeProvider }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
-  // Chave distinta da do pagamento direto (cartão/Pix), para não colidir com a
-  // transação registrada por createCardPayment/createOfflinePayment.
-  const idempotencyKey = `order:${order.id}:checkout`;
-  const existing = await prisma.payment.findUnique({ where: { idempotencyKey } });
-  if (existing?.checkoutUrl) { void logger.info('payment.checkout.reused', { orderId, paymentId: existing.id }); return existing; }
-  const amount = order.totalCents ?? order.amountCents;
-  if (!Number.isFinite(amount) || amount <= 0) { void logger.error('payment.checkout.invalid_amount', { orderId, amount }); throw new Error('ORDER_INVALID_AMOUNT'); }
-  if (!config.asaas.apiKey) { void logger.error('payment.checkout.provider_not_configured', { orderId, activeProvider: config.activeProvider }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
-  const host = asaasHost(config.environment);
-  let response: Response;
-  try {
-    response = await fetch(`${host}/v3/paymentLinks`, { method: 'POST', headers: { access_token: config.asaas.apiKey, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey }, body: JSON.stringify({ name: `${order.product.name} - ${order.plate}`, description: `Pedido ${order.id}`, value: Number((amount / 100).toFixed(2)), billingType: 'UNDEFINED', chargeType: 'DETACHED', dueDateLimitDays: 3, externalReference: order.id, callback: { successUrl: `${baseUrl}/minha-conta?pedido=confirmado` } }), signal: AbortSignal.timeout(15000) });
-  } catch (fetchError) {
-    const name = fetchError instanceof Error ? fetchError.name : '';
-    const message = fetchError instanceof Error ? fetchError.message : '';
-    void logger.error('payment.checkout.network_error', { orderId, provider: 'asaas', name, message: message.slice(0, 200) });
-    throw new Error('ASAAS_UNREACHABLE');
-  }
-  const rawResponse = await response.json().catch(() => ({}));
-  if (!response.ok) { const cause = extractProviderCause(rawResponse); void logger.error('payment.checkout.provider_rejected', { orderId, provider: 'asaas', httpStatus: response.status, cause: cause || 'sem detalhe' }); throw new Error(cause ? `ASAAS_ERROR: ${cause}` : 'PAYMENT_PROVIDER_ERROR'); }
-  const externalId = String((rawResponse as any).id || '');
-  const checkoutUrl = String((rawResponse as any).url || '');
-  if (!externalId || !checkoutUrl) { void logger.error('payment.checkout.missing_checkout_url', { orderId, hasExternalId: Boolean(externalId), hasCheckoutUrl: Boolean(checkoutUrl) }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
-  const payment = await prisma.payment.upsert({ where: { idempotencyKey }, create: { orderId, provider: 'asaas', externalId, status: 'PENDING', amountCents: amount, idempotencyKey, checkoutUrl, rawResponse }, update: { externalId, checkoutUrl, rawResponse } });
-  void logger.info('payment.checkout.created', { orderId, provider: 'asaas', amountCents: amount, paymentId: payment.id });
-  return payment;
-}
-
-export type AsaasCardInput = {
-  holderName: string;
-  number: string;
-  expiryMonth: string;
-  expiryYear: string;
-  ccv: string;
-};
-
-export type AsaasPaymentInput = {
-  billingType: 'PIX' | 'BOLETO' | 'CREDIT_CARD';
-  card?: AsaasCardInput;
-  installments?: number;
-  remoteIp?: string;
-};
-
 function asaasHeaders(apiKey: string) {
   return { access_token: apiKey, 'Content-Type': 'application/json' };
 }
@@ -651,7 +497,7 @@ async function asaasRequest(host: string, apiKey: string, path: string, init: { 
       method: init.method || 'GET',
       headers: asaasHeaders(apiKey),
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: AbortSignal.timeout(init.body && String((init.body as any)?.billingType) === 'CREDIT_CARD' ? 60000 : 15000),
+      signal: AbortSignal.timeout(15000),
     });
   } catch (fetchError) {
     const name = fetchError instanceof Error ? fetchError.name : '';
@@ -704,178 +550,124 @@ function asaasDueDate() {
   return date.toISOString().slice(0, 10);
 }
 
+const ASAAS_BILLING_TYPE = { pix: 'PIX', boleto: 'BOLETO', card: 'CREDIT_CARD' } as const;
+
+/** Chave única por pedido: trocar de método atualiza a mesma cobrança. */
+export const asaasHostedKey = (orderId: string) => `order:${orderId}:asaas:hosted`;
+
+/** Só redireciona o cliente para páginas do próprio Asaas, por HTTPS. */
+export function isAsaasUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && (url.hostname === 'asaas.com' || url.hostname.endsWith('.asaas.com'));
+  } catch { return false; }
+}
+
 /**
- * Cobrança direta no Asaas (Pix, boleto ou cartão), sem redirecionar o cliente
- * para o checkout hospedado. O Pix devolve QR Code e copia-e-cola; o boleto,
- * o link e a linha digitável; o cartão é processado na hora.
+ * O Asaas devolve bandeira e últimos dígitos do cartão junto com a cobrança.
+ * Nada disso é guardado no nosso banco.
  */
-export async function createAsaasPayment(orderId: string, input: AsaasPaymentInput) {
+export function withoutCardData(raw: any) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const { creditCard: _creditCard, creditCardToken: _token, creditCardHolderInfo: _holder, ...rest } = raw;
+  return rest;
+}
+
+/**
+ * Cria (ou reaproveita) a cobrança do pedido no Asaas e devolve a fatura
+ * hospedada, onde o cliente paga. O site nunca recebe dados de cartão.
+ *
+ * Há uma cobrança por pedido. Se o cliente volta e escolhe outra forma de
+ * pagamento, a mesma cobrança é atualizada, para ele não pagar duas vezes.
+ */
+export async function createAsaasHostedCharge(orderId: string, method: PaymentMethodId, successUrl: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { product: true, customer: true } });
-  if (!order) { void logger.error('payment.asaas.order_not_found', { orderId }); throw new Error('ORDER_NOT_FOUND'); }
-  if (order.status !== 'PENDING' || order.isBonus) { void logger.error('payment.asaas.order_not_payable', { orderId, status: order.status, isBonus: order.isBonus }); throw new Error('ORDER_NOT_PAYABLE'); }
+  if (!order) throw new Error('ORDER_NOT_FOUND');
+  if (order.status === 'PAID' || order.status === 'COMPLETED') throw new Error('ORDER_ALREADY_PAID');
+  if (order.status !== 'PENDING' || order.isBonus || !order.customer) { void logger.error('payment.asaas.order_not_payable', { orderId, status: order.status, isBonus: order.isBonus }); throw new Error('ORDER_NOT_PAYABLE'); }
   const config = await getPaymentConfiguration();
   if (config.activeProvider !== 'asaas' || !config.asaas.apiKey) { void logger.error('payment.asaas.provider_not_configured', { orderId, activeProvider: config.activeProvider }); throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED'); }
-  const methodId: PaymentMethodId = input.billingType === 'CREDIT_CARD' ? 'card' : input.billingType === 'PIX' ? 'pix' : 'boleto';
-  if (!config.asaas.methods[methodId]) { void logger.error('payment.asaas.method_disabled', { orderId, method: methodId }); throw new Error('PAYMENT_METHOD_DISABLED'); }
+  if (!config.asaas.methods[method]) { void logger.error('payment.asaas.method_disabled', { orderId, method }); throw new Error('PAYMENT_METHOD_DISABLED'); }
   const amount = order.totalCents ?? order.amountCents;
   if (!Number.isFinite(amount) || amount <= 0) { void logger.error('payment.asaas.invalid_amount', { orderId, amount }); throw new Error('ORDER_INVALID_AMOUNT'); }
-  if (input.billingType === 'CREDIT_CARD' && !input.card) throw new Error('CARD_DATA_REQUIRED');
-  const host = asaasHost(config.environment);
-  if (!order.customer) { void logger.error('payment.asaas.customer_missing', { orderId }); throw new Error('ORDER_NOT_PAYABLE'); }
-  const customer = order.customer;
-  let providerCustomerId = await ensureAsaasCustomer(host, config.asaas.apiKey, customer);
 
-  const idempotencyKey = `order:${order.id}:asaas:${methodId}`;
+  const host = asaasHost(config.environment);
+  const apiKey = config.asaas.apiKey;
+  const customer = order.customer;
+  let providerCustomerId = await ensureAsaasCustomer(host, apiKey, customer);
+  const idempotencyKey = asaasHostedKey(order.id);
   const existing = await prisma.payment.findUnique({ where: { idempotencyKey } });
-  if (existing?.externalId && existing.status === 'PENDING' && existing.amountCents === amount && existing.rawResponse) {
-    const cached = existing.rawResponse as any;
-    if ((methodId === 'pix' && cached?.pixQr) || (methodId === 'boleto' && cached?.boletoUrl) || methodId === 'card') {
-      void logger.info('payment.asaas.reused', { orderId, paymentId: existing.id, method: methodId });
-      return existing;
-    }
+  const previous = (existing?.rawResponse || {}) as any;
+  const today = new Date().toISOString().slice(0, 10);
+  const open = Boolean(existing?.externalId && existing.checkoutUrl && existing.status === 'PENDING' && previous.customer === providerCustomerId);
+
+  if (open && existing && existing.method === method && existing.amountCents === amount && String(previous.dueDate || '') >= today) {
+    void logger.info('payment.asaas.reused', { orderId, paymentId: existing.id, method });
+    return { payment: existing, created: false, callbackRejected: '' };
   }
 
   const body: Record<string, unknown> = {
-    customer: providerCustomerId,
-    billingType: input.billingType,
+    billingType: ASAAS_BILLING_TYPE[method],
     value: Number((amount / 100).toFixed(2)),
     dueDate: asaasDueDate(),
     description: `${order.product.name} - ${order.plate} (pedido ${order.id.slice(-8).toUpperCase()})`,
     externalReference: order.id,
+    callback: { successUrl, autoRedirect: true },
   };
-  // Sem `callback`: o cliente paga na própria tela, e o Asaas exige que a
-  // successUrl seja do domínio cadastrado na conta.
-  if (input.billingType === 'CREDIT_CARD' && input.card) {
-    body.creditCard = { holderName: input.card.holderName, number: input.card.number.replace(/\D/g, ''), expiryMonth: input.card.expiryMonth, expiryYear: input.card.expiryYear, ccv: input.card.ccv };
-    body.creditCardHolderInfo = {
-      name: customer.name || input.card.holderName,
-      email: customer.email,
-      cpfCnpj: normalizeDigits(customer.cpf || ''),
-      postalCode: normalizeDigits(customer.postalCode || '') || '01001000',
-      addressNumber: customer.number || 'S/N',
-      addressComplement: customer.complement || undefined,
-      phone: normalizeDigits(customer.phone || ''),
-    };
-    body.remoteIp = input.remoteIp || '127.0.0.1';
-    if (input.installments && input.installments > 1) {
-      // Com parcelas o Asaas exige installmentCount + (installmentValue ou totalValue).
-      body.installmentCount = input.installments;
-      body.totalValue = Number((amount / 100).toFixed(2));
-      delete body.value;
+  let callbackRejected = '';
+  // O Asaas só aceita successUrl do domínio cadastrado na conta. Se recusar, a
+  // venda segue sem a volta automática e o motivo fica no histórico do pedido.
+  const send = async (path: string, httpMethod: 'POST' | 'PUT', payload: Record<string, unknown>) => {
+    try {
+      return await asaasRequest(host, apiKey, path, { method: httpMethod, body: payload });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      const codes: string[] = (error as any)?.codes || [];
+      if (!message.startsWith('ASAAS_ERROR: ') || !/callback|successurl|redirec|dom[ií]nio/i.test(`${message} ${codes.join(' ')}`)) throw error;
+      callbackRejected = message.slice(13);
+      void logger.warn('payment.asaas.callback_rejected', { orderId, cause: callbackRejected });
+      const { callback: _callback, ...withoutCallback } = payload;
+      return asaasRequest(host, apiKey, path, { method: httpMethod, body: withoutCallback });
+    }
+  };
+
+  let raw: any = null;
+  if (open && existing?.externalId) {
+    const path = `/v3/payments/${encodeURIComponent(existing.externalId)}`;
+    try {
+      raw = await send(path, 'PUT', body);
+    } catch (error) {
+      // A cobrança pode ter sido paga ou removida enquanto o cliente voltava.
+      const current = await asaasRequest(host, apiKey, path).catch(() => null);
+      const status = current ? asaasPaymentStatus(current) : 'PENDING';
+      if (status === 'APPROVED') throw new Error('ORDER_ALREADY_PAID');
+      if (!current || status === 'PENDING') throw error;
     }
   }
-
-  let raw: any;
-  try {
-    raw = await asaasRequest(host, config.asaas.apiKey, '/v3/payments', { method: 'POST', body });
-  } catch (error) {
-    // O id salvo pode ser de outra conta ou ambiente (sandbox -> produção):
-    // recria o cliente e tenta uma única vez. Nada foi cobrado na recusa.
-    if (!customer.providerCustomerId || !(error as any)?.codes?.includes('invalid_customer')) throw error;
-    void logger.warn('payment.asaas.customer_recreated', { orderId });
-    providerCustomerId = await ensureAsaasCustomer(host, config.asaas.apiKey, { ...customer, providerCustomerId: null });
-    body.customer = providerCustomerId;
-    raw = await asaasRequest(host, config.asaas.apiKey, '/v3/payments', { method: 'POST', body });
+  const replaced = raw ? '' : existing?.externalId || '';
+  if (!raw) {
+    try {
+      raw = await send('/v3/payments', 'POST', { ...body, customer: providerCustomerId });
+    } catch (error) {
+      // O id salvo pode ser de outra conta ou ambiente (sandbox -> produção):
+      // recria o cliente e tenta uma única vez. Nada foi cobrado na recusa.
+      if (!customer.providerCustomerId || !(error as any)?.codes?.includes('invalid_customer')) throw error;
+      void logger.warn('payment.asaas.customer_recreated', { orderId });
+      providerCustomerId = await ensureAsaasCustomer(host, apiKey, { ...customer, providerCustomerId: null });
+      raw = await send('/v3/payments', 'POST', { ...body, customer: providerCustomerId });
+    }
   }
   const externalId = String(raw?.id || '');
-  if (!externalId) { void logger.error('payment.asaas.missing_payment_id', { orderId }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
-  const normalized = asaasPaymentStatus(raw);
-  const details: any = { raw };
-  if (input.billingType === 'PIX') {
-    const qr = await asaasRequest(host, config.asaas.apiKey, `/v3/payments/${encodeURIComponent(externalId)}/pixQrCode`).catch(error => {
-      void logger.error('payment.asaas.pix_qr_failed', { orderId, externalId, message: error instanceof Error ? error.message : 'erro' });
-      return null;
-    });
-    details.pixQr = { qrCodeBase64: String(qr?.encodedImage || ''), payload: String(qr?.payload || '') };
-    if (!details.pixQr.qrCodeBase64 && !details.pixQr.payload) throw new Error('ASAAS_PIX_QR_MISSING');
-  }
-  if (input.billingType === 'BOLETO') {
-    details.boletoUrl = String(raw?.bankSlipUrl || raw?.invoiceUrl || '');
-    details.invoiceUrl = String(raw?.invoiceUrl || '');
-    details.nossoNumero = String(raw?.nossoNumero || '');
-  }
-  // Nunca guardar dados do cartão: só o retorno do provedor (ids, status e marca).
-  const rawResponse = input.billingType === 'CREDIT_CARD' ? { id: raw?.id, status: raw?.status, creditCardBrand: raw?.creditCard?.creditCardBrand, creditCardLastDigits: raw?.creditCard?.creditCardNumber, invoiceUrl: raw?.invoiceUrl, ...details } : details;
+  const checkoutUrl = String(raw?.invoiceUrl || '');
+  if (!externalId || !isAsaasUrl(checkoutUrl)) { void logger.error('payment.asaas.invalid_response', { orderId, hasId: Boolean(externalId), hasUrl: Boolean(checkoutUrl) }); throw new Error('PAYMENT_PROVIDER_INVALID_RESPONSE'); }
 
-  const payment = await prisma.payment.upsert({
-    where: { idempotencyKey },
-    create: { orderId, provider: 'asaas', externalId, method: methodId, installments: input.installments || 1, status: normalized, amountCents: amount, idempotencyKey, rawResponse },
-    update: { externalId, method: methodId, status: normalized, amountCents: amount, rawResponse },
-  });
-  void logger.info('payment.asaas.created', { orderId, provider: 'asaas', method: methodId, amountCents: amount, paymentId: payment.id, status: normalized });
-
-  if (normalized === 'APPROVED') {
-    await prisma.order.updateMany({ where: { id: orderId, status: 'PENDING' }, data: { status: 'PAID' } });
-    // Import dinâmico: company-query carrega o Puppeteer, que não pode entrar no
-    // carregamento de toda rota de pagamento.
-    void import('@/lib/company-query').then(mod => mod.submitOrderToCompany(orderId)).catch(() => undefined);
+  // O status fica sempre PENDING aqui: quem confirma o pagamento é o webhook.
+  const data = { externalId, method, status: 'PENDING' as const, amountCents: amount, checkoutUrl, rawResponse: withoutCardData(raw) };
+  const payment = await prisma.payment.upsert({ where: { idempotencyKey }, create: { orderId, provider: 'asaas', idempotencyKey, ...data }, update: data });
+  if (replaced && replaced !== externalId && existing?.status === 'PENDING') {
+    // Remove a cobrança antiga só depois de salvar a nova (ver findPayment).
+    await asaasRequest(host, apiKey, `/v3/payments/${encodeURIComponent(replaced)}`, { method: 'DELETE' }).catch(() => undefined);
   }
-  return payment;
-}
-
-/**
- * Consulta os planos de parcelamento do cartão no Mercado Pago, incluindo taxa de juros,
- * valor da parcela e total financiado.
- *
- * A resposta oficial traz `payment_type_id`, `payment_method_id`, `installments[]` com
- * `quantity`, `rate`, `amount` e `total`, além de `recommended` apontando a parcela sugerida.
- */
-export async function getMercadoPagoInstallments(amountCents: number, paymentMethodId?: string): Promise<InstallmentPlan[]> {
-  const config = await getPaymentConfiguration();
-  if (config.activeProvider !== 'mercadopago' || !config.mercadopago.accessToken) throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED');
-  const amount = (amountCents / 100).toFixed(2);
-  const url = new URL(`${mpHost(config.environment)}/v1/payment_methods`);
-  url.searchParams.set('payment_type_id', 'credit_card');
-  url.searchParams.set('amount', amount);
-  url.searchParams.set('installments', '1');
-  if (paymentMethodId) url.searchParams.set('payment_method_id', paymentMethodId);
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${config.mercadopago.accessToken}` }, signal: AbortSignal.timeout(10000) });
-  if (!response.ok) {
-    void logger.error('payment.installments.provider_rejected', { httpStatus: response.status, amount });
-    throw new Error('PAYMENT_PROVIDER_ERROR');
-  }
-  const data = await response.json().catch(() => ({}));
-  const results = Array.isArray(data?.results) ? data.results : [];
-  const plans: InstallmentPlan[] = [];
-  for (const method of results) {
-    const installments = Array.isArray(method?.installments) ? method.installments : [];
-    for (const installment of installments) {
-      const quantity = Number(installment?.quantity);
-      if (!Number.isInteger(quantity) || quantity < 1) continue;
-      plans.push({
-        quantity,
-        rate: Number(installment?.rate || 0),
-        amount: Number(installment?.amount || 0),
-        total: Number(installment?.total || 0),
-        recommended: installment?.recommended === true || method?.recommended === true,
-        interestFree: Number(installment?.rate || 0) === 0,
-      });
-    }
-  }
-  if (!plans.length) void logger.warn('payment.installments.empty', { amount });
-  return plans;
-}
-
-/** Normaliza os planos do provedor para o formato consumido pelo checkout. */
-export function buildInstallmentOptions(plans: InstallmentPlan[]): InstallmentOption[] {
-  const seen = new Map<number, InstallmentOption>();
-  for (const plan of plans) {
-    const value = plan.amount || 0;
-    const total = plan.total || 0;
-    const existing = seen.get(plan.quantity);
-    const option: InstallmentOption = {
-      quantity: plan.quantity,
-      label: `${plan.quantity}x de ${value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}${plan.interestFree ? ' sem juros' : ''}`,
-      amount: value,
-      total,
-      rate: plan.rate,
-      interestFree: plan.interestFree,
-      recommended: plan.recommended,
-    };
-    if (!existing || (option.interestFree && !existing.interestFree)) seen.set(plan.quantity, option);
-  }
-  const options = [...seen.values()].sort((left, right) => left.quantity - right.quantity);
-  const recommended = options.find(option => option.recommended) || options.find(option => option.interestFree) || options[0];
-  if (recommended) recommended.recommended = true;
-  return options;
+  void logger.info('payment.asaas.created', { orderId, method, amountCents: amount, paymentId: payment.id, updated: !replaced && Boolean(existing) });
+  return { payment, created: !existing, callbackRejected };
 }

@@ -10,6 +10,7 @@ export async function GET() {
     ga4: typeof value?.ga4 === 'string' ? value.ga4 : '',
     googleAds: typeof value?.googleAds === 'string' ? value.googleAds : '',
     googleAdsConversion: typeof value?.googleAdsConversion === 'string' ? value.googleAdsConversion : '',
+    googleAdsBeginCheckout: typeof value?.googleAdsBeginCheckout === 'string' ? value.googleAdsBeginCheckout : '',
     metaPixel: typeof value?.metaPixel === 'string' ? value.metaPixel : '',
     customHead: typeof value?.customHead === 'string' ? value.customHead : '',
     customBody: typeof value?.customBody === 'string' ? value.customBody : '',

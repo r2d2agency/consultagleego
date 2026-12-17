@@ -169,9 +169,9 @@ export default function QueriesTab({ queries, loading, onReload, onNewQuery }: {
                 )}
                 {pending && item.ticketUrl && (
                   <div className="customer-query-result">
-                    <strong>Boleto disponível</strong>
-                    <span>O boleto ainda está em aberto. Você pode abrir ou baixar novamente.</span>
-                    <a className="customer-query-download" href={item.ticketUrl} target="_blank" rel="noopener noreferrer"><Receipt size={15} /> Abrir boleto</a>
+                    <strong>Pagamento em aberto</strong>
+                    <span>A cobrança deste pedido já foi gerada. Você pode abri-la novamente.</span>
+                    <a className="customer-query-download" href={item.ticketUrl} target="_blank" rel="noopener noreferrer"><Receipt size={15} /> Abrir cobrança</a>
                   </div>
                 )}
                 {pending && (

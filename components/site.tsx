@@ -8,6 +8,7 @@ import { CatalogProduct } from '@/lib/catalog';
 import { captureAttribution, trackEvent } from '@/lib/tracking';
 import { readJson } from '@/lib/client-response';
 import AuthModal from '@/components/auth-modal';
+import { PrivateServiceNotice } from '@/components/trust-notice';
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ export function Header() {
 
 export function Footer() { return <footer className="footer"><div className="footer-top"><div><Link href="/" className="brand brand-light"><img src="/logo-consulta-gleego.png" alt="Consulta Gleego" style={{height:34,width:"auto"}}/></Link><p>Informação para você decidir melhor<br/>antes de comprar um veículo.</p></div><div className="footer-links"><div><strong>Consultas</strong><Link href="/consultas/consulta-premium">Consulta Premium</Link><Link href="/consultas/consulta-essencial">Consulta Essencial</Link><Link href="/comparar-consultas">Comparar consultas</Link></div><div><strong>Institucional</strong><Link href="/como-funciona">Como funciona</Link><Link href="/sobre">Sobre</Link><Link href="/faq">FAQ</Link><Link href="/contato">Contato</Link></div><div><strong>Conteúdos</strong><Link href="/blog">Blog</Link><Link href="/exemplo-relatorio">Exemplo de relatório</Link><Link href="/termos-de-uso">Termos de uso</Link><Link href="/politica-de-privacidade">Privacidade</Link></div></div></div><div className="footer-bottom"><span>© 2026 Consulta Gleego · R2D2 Agency Ltda · CNPJ 54.609.030/0001-29</span><span>Consulte antes de comprar.</span></div></footer>; }
 
-export function PlateInput({ dark = false }: { dark?: boolean }) {
+export function PlateInput({ dark = false, productSlug = '' }: { dark?: boolean; productSlug?: string }) {
   const [plate, setPlate] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,7 +40,6 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
   const [aggregate, setAggregate] = useState<Record<string, unknown> | null>(null);
   const [aggregateError, setAggregateError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const id = useId();
   const normalized = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -99,18 +99,7 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
     return '';
   }
 
-  function accountUrl() {
-    return `/minha-conta?placa=${encodeURIComponent(normalized)}&selecionar=1`;
-  }
-
-  async function openConsultationFlow() {
-    try {
-      const r = await fetch('/api/auth/session', { cache: 'no-store' });
-      const data = await readJson(r);
-      if (data.authenticated) { window.location.href = accountUrl(); return; }
-    } catch { /* cai para auth modal */ }
-    setAuthModalOpen(true);
-  }
+  const checkoutUrl = `/checkout?placa=${encodeURIComponent(normalized)}${productSlug ? `&produto=${encodeURIComponent(productSlug)}` : ''}`;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -168,6 +157,7 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
       {error
         ? <div className="plate-error" id={`${id}-error`} role="alert">{error}</div>
         : <div className="plate-note"><ShieldCheck size={14} /> Dados básicos do veículo antes de escolher uma consulta</div>}
+      <PrivateServiceNotice />
     </form>
     {hasSearched && <div className="plate-journey">
       <section className="plate-journey-card">
@@ -182,20 +172,12 @@ export function PlateInput({ dark = false }: { dark?: boolean }) {
           </div>
           {aggregateError && <p>{aggregateError}</p>}
         </> : <p>{aggregateError}</p>}
-        <p>Para realizar a consulta completa, entre na sua conta ou crie seu cadastro.</p>
+        <p>Veja o resumo e o preço da consulta completa. Você não precisa ter cadastro.</p>
         <div className="journey-actions">
-          <button className="button" type="button" onClick={() => { void openConsultationFlow(); }}>
-            Realizar consulta <ArrowRight size={15} />
-          </button>
+          <Link className="button" href={checkoutUrl}>Continuar <ArrowRight size={15} /></Link>
         </div>
       </section>
     </div>}
-    <AuthModal
-      open={authModalOpen}
-      onClose={() => setAuthModalOpen(false)}
-      onSuccess={() => { window.location.href = accountUrl(); }}
-      plate={normalized}
-    />
   </>;
 
 }

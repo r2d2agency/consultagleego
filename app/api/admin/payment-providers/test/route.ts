@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Testa o provedor. Sem `method`, só valida a conexão/credencial. Com
- * `method` (Asaas: pix | boleto | card), cria uma cobrança real de R$ 5 para
- * provar que aquele método funciona de ponta a ponta.
+ * `method` (Asaas: pix | boleto | card), cria uma cobrança de R$ 5 e devolve o
+ * link da página do Asaas, a mesma que o cliente vê. Nenhum cartão é enviado.
  */
 export async function POST(request: Request) {
   const user = await requireSuperadmin();
@@ -52,31 +52,18 @@ export async function POST(request: Request) {
       dueDate,
       description: 'Teste de integração (R$ 5)',
     };
-    if (method === 'card') {
-      // Cartão de teste oficial do Asaas (sandbox): aprovado.
-      paymentBody.creditCard = { holderName: 'Teste Integração', number: '5162306219378829', expiryMonth: '05', expiryYear: '2028', ccv: '318' };
-      paymentBody.creditCardHolderInfo = { name: 'Teste Integração', email: user.email || 'teste@exemplo.com', cpfCnpj: '24971563792', postalCode: '89223005', addressNumber: '277', phone: '4738010919' };
-      paymentBody.remoteIp = '127.0.0.1';
-    }
-    const paymentResponse = await fetch(`${host}/v3/payments`, { method: 'POST', headers, body: JSON.stringify(paymentBody), signal: AbortSignal.timeout(method === 'card' ? 60000 : 15000) });
+    const paymentResponse = await fetch(`${host}/v3/payments`, { method: 'POST', headers, body: JSON.stringify(paymentBody), signal: AbortSignal.timeout(15000) });
     const paymentRaw: any = await paymentResponse.json().catch(() => ({}));
     if (!paymentResponse.ok) {
       const cause = Array.isArray(paymentRaw?.errors) ? paymentRaw.errors.map((e: any) => e?.description).filter(Boolean).join('; ') : paymentRaw?.message || '';
       void logger.warn('admin.payment_test.rejected', { provider, method, status: paymentResponse.status, cause });
       return NextResponse.json({ error: `Asaas recusou a cobrança de teste (${method}): ${cause || `HTTP ${paymentResponse.status}`}.` }, { status: PROVIDER_FAILURE_STATUS });
     }
-    let pix: { qrCodeBase64: string; payload: string } | null = null;
-    if (method === 'pix' && paymentRaw?.id) {
-      const qrResponse = await fetch(`${host}/v3/payments/${paymentRaw.id}/pixQrCode`, { headers: { access_token: token }, signal: AbortSignal.timeout(15000) });
-      const qr: any = await qrResponse.json().catch(() => ({}));
-      if (qrResponse.ok) pix = { qrCodeBase64: String(qr?.encodedImage || ''), payload: String(qr?.payload || '') };
-    }
     void logger.info('admin.payment_test.created', { provider, method, paymentId: paymentRaw?.id, status: paymentRaw?.status });
     return NextResponse.json({ data: {
       provider, environment: config.environment, method,
       paymentId: paymentRaw?.id || '', status: paymentRaw?.status || '',
       invoiceUrl: paymentRaw?.invoiceUrl || '', bankSlipUrl: paymentRaw?.bankSlipUrl || '',
-      pix,
     } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Falha de conexão com o provedor.' }, { status: PROVIDER_FAILURE_STATUS });

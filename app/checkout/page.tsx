@@ -1,15 +1,37 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
-import { getCatalogProduct } from '@/lib/catalog';
+import { ArrowRight, Check } from 'lucide-react';
+import { getCatalogProducts } from '@/lib/catalog';
+import { getCheckoutConfig } from '@/lib/checkout-config';
+import CheckoutForm from './form';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Resumo do pedido', robots: { index: false } };
 
+/** Checkout aberto: o resumo aparece antes de qualquer login. */
 export default async function CheckoutPage({ searchParams }: { searchParams: { produto?: string; placa?: string } }) {
-  const user = await getCurrentUser();
-  const product = searchParams.produto ? await getCatalogProduct(searchParams.produto) : null;
-  if (!product) redirect('/consultas');
-  const plate = (searchParams.placa || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7);
-  const accountCheckoutUrl = `/minha-conta?checkout=1&produto=${encodeURIComponent(product.slug)}&placa=${encodeURIComponent(plate)}`;
-  if (!user || user.role !== 'CUSTOMER') redirect(`/login?next=${encodeURIComponent(accountCheckoutUrl)}`);
-  redirect(accountCheckoutUrl);
+  const plate = String(searchParams.placa || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7);
+  const products = await getCatalogProducts();
+  const product = products.find(item => item.slug === searchParams.produto) || null;
+  if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate)) redirect(product ? `/consultas/${product.slug}` : '/consultas');
+  // Se a configuração falhar aqui, o formulário tenta de novo pela API.
+  if (product) return <CheckoutForm product={product} plate={plate} initialConfig={await getCheckoutConfig().catch(() => null)} />;
+
+  return <section className="checkout-page">
+    <div className="checkout-choose">
+      <span className="eyebrow">PLACA {plate}</span>
+      <h1>Qual consulta você quer fazer?</h1>
+      <p>Escolha uma opção para ver o resumo e o preço. Você não precisa ter cadastro.</p>
+      <div className="checkout-choose-grid">
+        {products.map(item => <article key={item.slug} className={item.featured ? 'featured' : ''}>
+          <h2>{item.shortName || item.name}</h2>
+          <p>{item.description}</p>
+          <ul>{item.features.slice(0, 6).map((feature, index) => <li key={`${feature}-${index}`}><Check size={14}/> {feature}</li>)}</ul>
+          <div><span>{item.oldPrice && <s>{item.oldPrice}</s>}<strong>{item.price}</strong></span>
+            <Link className="button" href={`/checkout?placa=${plate}&produto=${encodeURIComponent(item.slug)}`}>Ver resumo <ArrowRight size={15}/></Link></div>
+        </article>)}
+      </div>
+    </div>
+  </section>;
 }

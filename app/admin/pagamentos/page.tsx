@@ -52,6 +52,7 @@ function methodLabel(provider: string, method: string | null, installments: numb
   if (!method) return provider === 'asaas' ? 'Link de pagamento' : '—';
   if (method === 'pix') return 'Pix';
   if (method === 'bolbradesco' || method === 'boleto') return 'Boleto';
+  if (method === 'card') return 'Cartão';
   return `Cartão ${cardBrands[method] || method}${installments ? ` · ${installments}x` : ''}`;
 }
 

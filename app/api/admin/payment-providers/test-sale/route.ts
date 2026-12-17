@@ -10,8 +10,8 @@ const POST = async (request: Request) => {
   const user = await requireSuperadmin();
   if (!user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 403 });
   const body = await request.json().catch(() => null);
-  const method = body?.method === 'pix' ? 'pix' : body?.method === 'boleto' ? 'bolbradesco' : body?.method === 'card' ? 'card' : '';
-  if (!method) return NextResponse.json({ error: 'Método inválido (pix, boleto ou card).' }, { status: 400 });
+  const method = body?.method === 'pix' ? 'pix' : body?.method === 'boleto' ? 'bolbradesco' : '';
+  if (!method) return NextResponse.json({ error: 'Método inválido (pix ou boleto).' }, { status: 400 });
 
   const config = await getPaymentConfiguration();
   if (config.activeProvider !== 'mercadopago' || !config.mercadopago.accessToken) {
@@ -33,9 +33,6 @@ const POST = async (request: Request) => {
   });
 
   try {
-    if (method === 'card') {
-      return NextResponse.json({ data: { message: 'Cartão requer tokenização no cliente; use o checkout real.' } });
-    }
     const result = await createOfflinePayment(order.id, {
       paymentMethodId: method as 'pix' | 'bolbradesco',
       payerEmail: testEmail,

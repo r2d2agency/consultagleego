@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
-import { getCurrentUser } from '@/lib/auth';
+import { findAuthorizedOrder } from '@/lib/guest-checkout';
 import { prisma } from '@/lib/prisma';
 import { processPaymentEvent, providerPaymentStatus } from '@/lib/payment-webhook';
 import { logger, logRequest } from '@/lib/logger';
@@ -9,16 +9,14 @@ import { recordOrderEvent } from '@/lib/order-audit';
 export const dynamic = 'force-dynamic';
 
 /**
- * Consulta o status real de um pagamento no provedor. Serve ao botão "Já paguei",
- * que até agora apenas redirecionava o cliente sem confirmar nada.
+ * Consulta o status de um Pix ou boleto do Mercado Pago para a tela que mostra o
+ * QR Code. Pedidos do Asaas não são confirmados por aqui.
  */
 export const GET = logRequest('checkout.payment-status', async (request: Request) => {
   try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
     const orderId = new URL(request.url).searchParams.get('orderId');
     if (!orderId) return NextResponse.json({ error: 'orderId obrigatório.' }, { status: 400 });
-    const order = await prisma.order.findFirst({ where: { id: orderId, customer: { userId: user.id } }, select: { id: true, status: true } });
+    const order = await findAuthorizedOrder(orderId);
     if (!order) return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
     if (order.status === 'PAID' || order.status === 'COMPLETED') return NextResponse.json({ data: { status: 'APPROVED', orderStatus: order.status } });
 
@@ -34,6 +32,9 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
     if (!payment) return NextResponse.json({ error: 'Ainda não há pagamento para este pedido.' }, { status: 404 });
     if (!payment.externalId) return NextResponse.json({ data: { status: 'PENDING', orderStatus: order.status } });
 
+    // No Asaas quem confirma é só o webhook: aqui apenas devolvemos o que ele gravou.
+    if (payment.provider === 'asaas') return NextResponse.json({ data: { status: payment.status, orderStatus: order.status } });
+
     let externalId = payment.externalId;
     let providerResult: Awaited<ReturnType<typeof providerPaymentStatus>>;
     try {
@@ -47,7 +48,7 @@ export const GET = logRequest('checkout.payment-status', async (request: Request
     // mais recente não foi paga, procura a que foi entre as outras em aberto.
     if (providerResult.status !== 'APPROVED') {
       for (const other of open.slice(1)) {
-        if (!other.externalId) continue;
+        if (!other.externalId || other.provider === 'asaas') continue;
         const result = await providerPaymentStatus(other.provider, other.externalId).catch(() => null);
         if (result?.status === 'APPROVED') { payment = other; externalId = other.externalId; providerResult = result; break; }
       }

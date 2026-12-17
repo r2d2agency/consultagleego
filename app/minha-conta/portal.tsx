@@ -44,13 +44,6 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
   async function changePassword(event: React.FormEvent) { event.preventDefault(); setPasswordError(''); setPasswordMessage(''); const response = await fetch('/api/account/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(passwords) }); const body = await readJson(response); if (!response.ok) setPasswordError(body.error || 'Não foi possível alterar a senha.'); else { setPasswordMessage(body.data.message); setPasswords({ currentPassword: '', newPassword: '' }); } }
   async function logout() { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }
   const reloadQueries = useCallback(async () => { setQueriesLoading(true); try { const response = await fetch('/api/account/queries'); const body = await readJson(response); setQueries(body.data || []); } catch { setQueries([]); } finally { setQueriesLoading(false); } }, []);
-  function showPaymentConfirmation() {
-    setConsultationModalOpen(false);
-    setCheckoutProductSlug('');
-    setTab('consultas');
-    setPaymentConfirmationNotice(true);
-    void reloadQueries();
-  }
   const closeConsultationModal = useCallback(() => {
     setConsultationModalOpen(false);
     setCheckoutProductSlug('');
@@ -183,7 +176,6 @@ export default function CustomerPortal({ name, email, products, initialPlate, so
       aggregate={aggregate}
       initialProductSlug={checkoutProductSlug}
       onClose={closeConsultationModal}
-      onComplete={showPaymentConfirmation}
     />
   </main>;
 }

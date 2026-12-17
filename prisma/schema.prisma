@@ -258,6 +258,8 @@ model Order {
   legalConsentIp String?
   isBonus        Boolean            @default(false)
   bonusReason    String?
+  /// Hash do token do navegador que comprou sem login (cookie consultagleego_guest).
+  guestTokenHash String?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
   product        Product            @relation(fields: [productId], references: [id])

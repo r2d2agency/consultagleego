@@ -15,10 +15,9 @@ type Props = {
   aggregate?: Record<string, unknown> | null;
   initialProductSlug?: string;
   onClose: () => void;
-  onComplete: () => void;
 };
 
-export default function ConsultationSelectModal({ open, plate, products, aggregate, initialProductSlug, onClose, onComplete }: Props) {
+export default function ConsultationSelectModal({ open, plate, products, aggregate, initialProductSlug, onClose }: Props) {
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
 
   const closeModal = useCallback(() => {
@@ -49,7 +48,7 @@ export default function ConsultationSelectModal({ open, plate, products, aggrega
   const vehicleLabel = [aggregate?.marca, aggregate?.modelo].filter(Boolean).map(String).join(' ');
 
   function select(product: CatalogProduct) {
-    trackEvent('begin_checkout', { plate: normalized, product: product.slug });
+    trackEvent('view_item', { item_id: product.slug, item_name: product.name, value: product.priceCents / 100, currency: 'BRL' });
     setSelectedProduct(product);
   }
 
@@ -58,8 +57,8 @@ export default function ConsultationSelectModal({ open, plate, products, aggrega
       <div className="auth-modal consulta-modal">
         <button type="button" className="auth-modal-close" onClick={closeModal} aria-label="Fechar"><X size={18} /></button>
         <span className="eyebrow">{selectedProduct ? 'FINALIZE SUA CONSULTA' : 'ESCOLHA SUA CONSULTA'}</span>
-        <h2>{selectedProduct ? 'Confirme seus dados e pagamento' : 'Qual consulta vamos fazer?'}</h2>
-        <p>{selectedProduct ? <>Você escolheu <strong>{selectedProduct.name}</strong> para a placa <strong>{normalized}</strong>. Todo o checkout começa por aqui.</> : <>Selecione a consulta para a placa <strong>{normalized}</strong>{vehicleLabel ? ` · ${vehicleLabel}` : ''} e siga para o pagamento.</>}</p>
+        <h2>{selectedProduct ? 'Resumo do pedido' : 'Qual consulta vamos fazer?'}</h2>
+        <p>{selectedProduct ? <>Você escolheu <strong>{selectedProduct.name}</strong> para a placa <strong>{normalized}</strong>. O pagamento é feito na página do provedor.</> : <>Selecione a consulta para a placa <strong>{normalized}</strong>{vehicleLabel ? ` · ${vehicleLabel}` : ''} e siga para o pagamento.</>}</p>
 
         {!selectedProduct && <div className="consulta-modal-vehicle">
           <span className="consulta-modal-vehicle-icon"><CarFront size={20} /></span>
@@ -71,7 +70,7 @@ export default function ConsultationSelectModal({ open, plate, products, aggrega
         </div>}
 
         {selectedProduct
-          ? <CheckoutForm key={selectedProduct.slug} product={selectedProduct} plate={normalized} embedded onBack={() => setSelectedProduct(null)} onComplete={onComplete} />
+          ? <CheckoutForm key={selectedProduct.slug} product={selectedProduct} plate={normalized} embedded onBack={() => setSelectedProduct(null)} />
           : products.length > 0
           ? <div className="consulta-modal-grid">
             {products.map((product) => (

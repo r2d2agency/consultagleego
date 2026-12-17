@@ -51,7 +51,7 @@ Fluxo resumido:
 Cliente ──► Checkout ──► Pedido (PENDING)
                 │
                 ▼
-     Mercado Pago (Pix / boleto / cartão)  ou  Asaas (link)
+     Mercado Pago (Pix / boleto)  ou  Asaas (página hospedada: Pix / cartão / boleto)
                 │  webhook / consulta de status / conciliação
                 ▼
          Pedido PAID ──► Company Conferi (consulta) ──► retorno / webhook
@@ -91,7 +91,8 @@ app/                       Rotas do Next.js (App Router)
   page.tsx                 Home pública
   consultas/, precos/,     Páginas públicas do catálogo
   comparar-consultas/
-  checkout/                Checkout (formulário, seleção de método, cartão MP, Pix/boleto)
+  checkout/                Checkout (formulário, resumo, dados e forma de pagamento; sem campos de cartão)
+  obrigado/                Volta do pagamento: status do pedido e conversão de compra
   minha-conta/             Área do cliente (consultas, pagamentos, veículos, perfil)
   login/, recuperar-senha/, redefinir-senha/
   validar/[token]/         Validação pública de autenticidade de laudo
@@ -263,19 +264,23 @@ Guards em `lib/auth.ts` (sempre verificados no servidor, nunca confiar no papel 
 
 ## 9. Fluxo de compra (checkout)
 
-1. **Escolha da consulta e placa** — `POST /api/checkout/start` cria (ou reaproveita) o `Customer` e um `Order` `PENDING` para o par cliente + placa + produto.
-2. **Dados e aceite** — `POST /api/checkout/prepare` grava CPF, telefone e endereço, aplica cupom, calcula subtotal/desconto/total e registra o **aceite legal** (data, versão e IP). O aceite é obrigatório.
-3. **Pagamento** — `POST /api/checkout/payment` decide o caminho:
-   - total zero (cupom 100%): pedido vira `PAID` direto e a consulta é enviada;
-   - Mercado Pago: devolve a public key e os métodos habilitados para a tela;
-   - Asaas: cria um link de pagamento e envia por e-mail.
-4. **Cobrança Mercado Pago**
-   - cartão: tokenização no navegador (SDK do MP) e `POST /api/checkout/card-payment`;
-   - Pix/boleto: `POST /api/checkout/offline-payment` devolve QR Code/linha digitável ou link do boleto e envia e-mail com a cobrança.
-5. **Confirmação** — a tela do Pix consulta `GET /api/checkout/payment-status` a cada 5 s (até 30 min) e avança sozinha quando o provedor aprova; o botão "Já paguei" faz a mesma consulta sob demanda. Em paralelo, o webhook do provedor atualiza o pedido.
-6. **Pós-pagamento** — com o pedido `PAID`, a consulta é enviada à Company (seção 11).
+**O site não coleta dados de cartão.** Nenhum campo, rota ou log recebe número, validade ou CVV. O cartão é digitado só na página hospedada do Asaas.
 
-Parcelamento: `GET /api/checkout/installments`. CEP: `GET /api/checkout/cep`. Cupom: `POST /api/checkout/validate-coupon` / `coupon`.
+1. **Placa e consulta** — o campo de placa leva para `/checkout?placa=&produto=`, uma página aberta. Sem `produto`, ela mostra as opções.
+2. **Resumo** — consulta, itens, preço, razão social, CNPJ, provedor e links legais aparecem antes de qualquer login. `GET /api/checkout/config` informa provedor, métodos e se há sessão.
+3. **Dados e aceite** — `POST /api/checkout/prepare` aceita cliente logado ou visitante (nome, e-mail e CPF/CNPJ; WhatsApp e endereço só são obrigatórios no Mercado Pago), aplica cupom e registra o aceite legal. E-mail que já tem conta devolve 409 `LOGIN_REQUIRED`.
+4. **Pagamento**
+   - Asaas: `POST /api/checkout/asaas-payment` (`orderId` e `method`) devolve `redirectUrl`, a fatura do Asaas;
+   - Mercado Pago: `POST /api/checkout/offline-payment` (Pix e boleto na tela);
+   - total zero (cupom 100%): `POST /api/checkout/payment` confirma direto.
+5. **Volta** — `/obrigado?pedido=<id>` consulta `GET /api/checkout/order-status` a cada 5 s. É só leitura: abrir a página nunca confirma pagamento.
+6. **Liberação** — no Asaas, só o webhook muda o pedido para `PAID`; então a consulta é enviada à Company (seção 11).
+
+**Compra sem login** (`lib/guest-checkout.ts`): o navegador recebe o cookie `consultagleego_guest` (httpOnly) e o pedido guarda só o hash (`Order.guestTokenHash`). `findAuthorizedOrder` autoriza pela sessão ou por esse cookie; o id do pedido sozinho não basta. Depois do pagamento, `ensureCustomerAccount` cria a conta e envia o link para criar a senha (7 dias).
+
+**Google Ads** (`lib/tracking.ts`): "Iniciar finalização de compra" sai no clique que leva ao pagamento; "Compra" sai em `/obrigado`, só com pagamento aprovado, com `value`, `currency` e `transaction_id` (id do pedido). ID da conta e rótulos: Admin → SEO → Scripts / Pixels. As tags respeitam o consentimento de cookies.
+
+CEP: `GET /api/checkout/cep`. Cupom: `POST /api/checkout/validate-coupon` / `coupon`.
 
 ---
 
@@ -291,14 +296,11 @@ Em **Admin → Integrações**: provedor ativo, ambiente, credenciais e métodos
 - Após validar, o sistema **consulta o status no provedor** (não confia no corpo do webhook) e chama `processPaymentEvent`.
 
 ### Asaas
-- Cobrança **in-page** (`createAsaasPayment` em `lib/payment-provider.ts`): o cliente escolhe Pix, boleto ou cartão na própria tela do site, sem redirecionamento.
-  - `POST /v3/customers` cria/reaproveita o cliente (`Customer.providerCustomerId`);
-  - `POST /v3/payments` cria a cobrança (`externalReference` = id do pedido);
-  - Pix: QR Code e copia-e-cola via `GET /v3/payments/{id}/pixQrCode`; boleto: `invoiceUrl`/`bankSlipUrl`; cartão: processado na hora.
-- Rota do cliente: `POST /api/checkout/asaas-payment`. Métodos exibidos vêm dos toggles em Admin → Integrações (`asaas.methods`).
-- Webhook: `POST /api/webhooks/asaas`. `RECEIVED` e `CONFIRMED` aprovam o pagamento (um Pix pago vai direto para `RECEIVED`).
-- Teste real no admin: **Testar Pix / boleto / cartão** cria uma cobrança de R$ 5 no Asaas e mostra o resultado.
-- O *payment link* (`createPaymentCheckout`) continua disponível no código para pedidos antigos.
+- Cobrança **hospedada** (`createAsaasHostedCharge`): `POST /v3/payments` com `externalReference` = id do pedido e `callback.successUrl` = `/obrigado?pedido=<id>`. O cliente é redirecionado para a `invoiceUrl`.
+- Há **uma cobrança por pedido** (`order:<id>:asaas:hosted`): trocar a forma de pagamento atualiza a mesma cobrança (`PUT`).
+- O domínio do site precisa estar em **Asaas → Configurações da conta → Informações**. Se o Asaas recusar a `successUrl`, a cobrança é criada sem a volta automática e o aviso aparece no histórico do pedido.
+- Webhook: `POST /api/webhooks/asaas`. Só `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED` liberam o relatório, e o status é conferido na API do Asaas antes. A exceção é a conciliação manual feita por um administrador.
+- Teste no admin: cria uma cobrança de R$ 5 e mostra o link da página do Asaas.
 
 ### Regras de status (`lib/payment-webhook.ts`)
 - Eventos são idempotentes (`PaymentEvent` único por provedor + id do evento).
@@ -436,7 +438,7 @@ No admin, **Pedidos → Ver histórico** (ou **Pagamentos → Ver histórico**) 
 | Grupo | Rotas | Acesso |
 |-------|-------|--------|
 | Autenticação | `/api/auth/{login,logout,register,quick-register,request-code,verify-code,forgot-password,reset-password,session}` | Público / sessão |
-| Checkout | `/api/checkout/{start,prepare,payment,card-payment,offline-payment,payment-status,installments,cep,coupon,validate-coupon}` | Cliente logado |
+| Checkout | `/api/checkout/{start,config,prepare,payment,asaas-payment,offline-payment,payment-status,order-status,cep,coupon,validate-coupon}` | Sessão ou cookie de visitante (`start`: logado) |
 | Conta | `/api/account/{profile,change-password,force-password,payments,aggregates,orders/[id],queries,queries/[orderId]/{pdf,refresh,report}}` | Cliente logado |
 | Webhooks | `/api/webhooks/{mercadopago,asaas,company-conferi}`, `/api/public/webhooks/conferi` | Assinatura/token do provedor |
 | Público | `/api/products`, `/api/products/[slug]`, `/api/public/{faq,example-report,turnstile,recaptcha,validate/[token]}`, `/api/site/{footer,tracking}`, `/api/vehicle/aggregates` | Público |
@@ -497,7 +499,7 @@ Rode sempre com `DATABASE_URL` apontando para o banco correto.
 - Status de pagamento é sempre confirmado consultando o provedor com o token do lojista; o navegador do cliente não consegue aprovar um pedido.
 - Rotas administrativas verificam a sessão no servidor; mudanças críticas exigem SUPERADMIN.
 - Aceite legal registrado com data, versão e IP por pedido.
-- A auditoria remove campos sensíveis e não guarda dados de cartão (a tokenização é feita pelo SDK do Mercado Pago no navegador).
+- A auditoria remove campos sensíveis e não guarda dados de cartão (o cartão é digitado só na página do Asaas).
 - **Nunca** versionar `.env` ou senhas reais em arquivos do repositório (inclusive na pasta `docs/`).
 
 ---

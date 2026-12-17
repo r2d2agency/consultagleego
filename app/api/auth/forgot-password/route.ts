@@ -17,8 +17,9 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === 'string' ? normalizeEmail(body.email) : '';
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: 'Informe um e-mail válido.' }, { status: 400 });
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, passwordHash: true } });
-  if (!user?.email || !user.passwordHash) return NextResponse.json(genericResponse);
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
+  // Conta criada após a compra ainda não tem senha: o link serve para criá-la.
+  if (!user?.email) return NextResponse.json(genericResponse);
   const recent = await prisma.authCode.count({ where: { userId: user.id, codeHash: { startsWith: 'reset:' }, createdAt: { gt: new Date(Date.now() - 15 * 60 * 1000) } } });
   if (recent >= 3) return NextResponse.json(genericResponse);
   const token = randomBytes(32).toString('hex');

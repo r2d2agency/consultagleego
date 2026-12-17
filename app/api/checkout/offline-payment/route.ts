@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
-import { getCurrentUser, normalizeDigits } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { normalizeDigits } from '@/lib/auth';
+import { findAuthorizedOrder } from '@/lib/guest-checkout';
 import { createOfflinePayment, getPaymentConfiguration } from '@/lib/payment-provider';
 import { sendPaymentChargeEmail } from '@/lib/email';
 import { logger, logRequest } from '@/lib/logger';
@@ -14,8 +14,6 @@ export const POST = logRequest('checkout.offline-payment', async (request: Reque
   let auditOrderId = '';
   let auditMethod = '';
   try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
     const body = await request.json().catch(() => null);
     if (typeof body?.orderId !== 'string' || !body.orderId) return NextResponse.json({ error: 'orderId obrigatório.' }, { status: 400 });
     const method = body?.method === 'pix' ? 'pix' : body?.method === 'boleto' ? 'bolbradesco' : '';
@@ -24,7 +22,7 @@ export const POST = logRequest('checkout.offline-payment', async (request: Reque
     const config = await getPaymentConfiguration();
     const enabled = method === 'pix' ? config.mercadopago.methods.pix : config.mercadopago.methods.boleto;
     if (!enabled) return NextResponse.json({ error: 'Este método de pagamento não está disponível.' }, { status: 400 });
-    const order = await prisma.order.findFirst({ where: { id: body.orderId, customer: { userId: user.id } }, select: { id: true, plate: true, totalCents: true, amountCents: true, subtotalCents: true, discountCents: true, coupon: { select: { code: true } }, product: { select: { name: true } } } });
+    const order = await findAuthorizedOrder(body.orderId);
     if (!order) return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
     auditOrderId = order.id;
     auditMethod = method === 'pix' ? 'Pix' : 'Boleto';
@@ -33,9 +31,9 @@ export const POST = logRequest('checkout.offline-payment', async (request: Reque
     if (!payerIdentification || typeof payerIdentification.type !== 'string' || typeof payerIdentification.number !== 'string') return NextResponse.json({ error: 'Identificação do pagador obrigatória.' }, { status: 400 });
     // O e-mail identifica o pagador junto ao provedor: sem ele a cobrança é
     // recusada. A tela manda o e-mail do perfil; a conta é a reserva.
-    const payerEmail = (typeof body.payerEmail === 'string' && body.payerEmail.trim() ? body.payerEmail.trim() : (user.email || '').trim());
+    const payerEmail = (typeof body.payerEmail === 'string' && body.payerEmail.trim() ? body.payerEmail.trim() : (order.customer?.email || '').trim());
     if (!payerEmail) return NextResponse.json({ error: 'Não foi possível identificar seu e-mail. Recarregue a página e entre novamente com sua conta.' }, { status: 400 });
-    const nameParts = (user.name || 'Cliente').trim().split(/\s+/);
+    const nameParts = (order.customer?.name || 'Cliente').trim().split(/\s+/);
     void logger.info('payment.offline.calling_provider', { orderId: order.id, method });
     const result = await createOfflinePayment(order.id, {
       paymentMethodId: method,

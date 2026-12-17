@@ -15,11 +15,12 @@ export async function POST(request: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: 'Informe um e-mail válido.' }, { status: 400 });
   if (!validPhone(phone)) return NextResponse.json({ error: 'Informe um WhatsApp válido com DDD.' }, { status: 400 });
   if (password.length < 8) return NextResponse.json({ error: 'A senha deve ter pelo menos 8 caracteres.' }, { status: 400 });
-  const [existingUser, existingCustomer] = await Promise.all([prisma.user.findUnique({ where: { email }, select: { id: true } }), prisma.customer.findFirst({ where: { email }, select: { email: true } })]);
-  if (existingUser || existingCustomer?.email === email) return NextResponse.json({ error: 'Este e-mail já está cadastrado. Escolha “Já tenho cadastro”.' }, { status: 409 });
+  const [existingUser, existingCustomer] = await Promise.all([prisma.user.findUnique({ where: { email }, select: { id: true } }), prisma.customer.findUnique({ where: { email }, select: { id: true, userId: true, orders: { where: { status: { in: ['PAID', 'COMPLETED'] } }, select: { id: true }, take: 1 } } })]);
+  // Um carrinho aberto sem login cria o Customer antes da conta: isso não impede o cadastro.
+  if (existingUser || existingCustomer?.userId || existingCustomer?.orders.length) return NextResponse.json({ error: 'Este e-mail já está cadastrado. Escolha “Já tenho cadastro”.' }, { status: 409 });
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({ data: { name, email, passwordHash: await hashPassword(password), role: 'CUSTOMER' } });
-    await tx.customer.create({ data: { userId: created.id, name, email, phone, cpf: null } });
+    await tx.customer.upsert({ where: { email }, update: { userId: created.id, name, phone }, create: { userId: created.id, name, email, phone, cpf: null } });
     return created;
   });
   await createSession(user.id);

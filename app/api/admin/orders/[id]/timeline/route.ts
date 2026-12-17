@@ -11,7 +11,7 @@ const PAYMENT_LABEL: Record<string, string> = {
   PENDING: 'pendente', IN_PROCESS: 'em processamento', AUTHORIZED: 'autorizado', APPROVED: 'aprovado', REJECTED: 'recusado',
   CANCELLED: 'cancelado', EXPIRED: 'expirado', REFUNDED: 'estornado', CHARGEBACK: 'chargeback',
 };
-const METHOD_LABEL: Record<string, string> = { pix: 'Pix', bolbradesco: 'Boleto', boleto: 'Boleto' };
+const METHOD_LABEL: Record<string, string> = { card: 'Cartão', pix: 'Pix', bolbradesco: 'Boleto', boleto: 'Boleto' };
 const COMPANY_FAILURES = ['NOT_FOUND', 'AUTH_ERROR', 'INVALID_INPUT', 'NO_CREDITS', 'FORBIDDEN', 'EXPIRED', 'FAILED'];
 
 function methodLabel(method?: string | null, provider?: string) {
@@ -138,8 +138,8 @@ function diagnose(order: OrderForDiagnosis): { tone: Tone; title: string; detail
     }
     const detail = statusDetailOf(lastPayment.rawResponse);
     if (['REJECTED', 'CANCELLED', 'EXPIRED'].includes(lastPayment.status)) return { tone: 'error', title: `Pagamento ${PAYMENT_LABEL[lastPayment.status]}`, detail: `${methodLabel(lastPayment.method, lastPayment.provider)}${detail ? ` — motivo informado pelo provedor: ${detail}` : ''}. O cliente pode tentar de novo.` };
-    const lookupError = [...order.auditEvents].reverse().find(event => event.type === 'payment.status_lookup.failed' || event.type === 'webhook.mercadopago.failed');
-    if (lookupError && lookupError.createdAt > lastPayment.createdAt) return { tone: 'error', title: 'Falha ao confirmar o pagamento com o provedor', detail: `${lookupError.message} Se o cliente já pagou, confira no painel do Mercado Pago.` };
+    const lookupError = [...order.auditEvents].reverse().find(event => event.type === 'payment.status_lookup.failed' || /^webhook\.(mercadopago|asaas)\.failed$/.test(event.type));
+    if (lookupError && lookupError.createdAt > lastPayment.createdAt) return { tone: 'error', title: 'Falha ao confirmar o pagamento com o provedor', detail: `${lookupError.message} Se o cliente já pagou, confira no painel do ${lastPayment.provider === 'asaas' ? 'Asaas' : 'Mercado Pago'}.` };
     return { tone: 'info', title: 'Cobrança gerada, aguardando pagamento', detail: `${methodLabel(lastPayment.method, lastPayment.provider)} gerado em ${lastPayment.createdAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. O provedor ainda não confirmou o pagamento.` };
   }
 

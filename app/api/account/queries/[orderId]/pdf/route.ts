@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { findAuthorizedOrder } from '@/lib/guest-checkout';
 import { prisma } from '@/lib/prisma';
 import { renderReportForProduct } from '@/lib/report-renderer';
 import { reportFileName } from '@/lib/report-filename';
@@ -7,10 +7,11 @@ import { reportFileName } from '@/lib/report-filename';
 export const dynamic = 'force-dynamic';
 
 export async function GET(_request: Request, { params }: { params: { orderId: string } }) {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 401 });
+  const authorized = await findAuthorizedOrder(params.orderId);
+  if (!authorized) return NextResponse.json({ error: 'Consulta não encontrada.' }, { status: 404 });
+  // O relatório só sai com o pedido pago (ou bonificado), mesmo que já exista.
   const order = await prisma.order.findFirst({
-    where: { id: params.orderId, customer: { userId: user.id } },
+    where: { id: authorized.id, OR: [{ status: { in: ['PAID', 'COMPLETED'] } }, { isBonus: true }] },
     select: { plate: true, customer: { select: { name: true } }, query: { select: { id: true, report: true, normalizedPlate: true, companyStatus: true, providerMessage: true, providerProduct: true } } },
   });
   if (!order) return NextResponse.json({ error: 'Consulta não encontrada.' }, { status: 404 });

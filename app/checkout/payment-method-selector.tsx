@@ -1,34 +1,30 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CreditCard, LoaderCircle, LockKeyhole, QrCode, Receipt } from 'lucide-react';
-import MercadoPagoCardForm from './mercadopago-card-form';
+import { LoaderCircle, LockKeyhole, QrCode, Receipt } from 'lucide-react';
 import PaymentSuccess from './payment-success';
 
 type Props = {
   orderId: string;
-  publicKey: string;
-  amountCents: number;
   payerEmail: string;
   payerCpf: string;
-  methods: { card: boolean; pix: boolean; boleto: boolean };
-  preferredMethod?: 'card' | 'pix' | 'boleto' | null;
+  methods: { pix: boolean; boleto: boolean };
+  preferredMethod?: 'pix' | 'boleto' | null;
   onSuccess: () => void;
   onError: (message: string) => void;
 };
 
-export default function PaymentMethodSelector({ orderId, publicKey, amountCents, payerEmail, payerCpf, methods, preferredMethod, onSuccess, onError }: Props) {
-  const [selected, setSelected] = useState<'card' | 'pix' | 'boleto' | null>(preferredMethod || null);
+export default function PaymentMethodSelector({ orderId, payerEmail, payerCpf, methods, preferredMethod, onSuccess, onError }: Props) {
+  const [selected, setSelected] = useState<'pix' | 'boleto' | null>(preferredMethod || null);
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [pixData, setPixData] = useState<{ qrCode: string; qrCodeBase64: string } | null>(null);
   const [boletoData, setBoletoData] = useState<{ ticketUrl: string } | null>(null);
-  const [successMethod, setSuccessMethod] = useState<'pix' | 'card' | null>(null);
+  const [successMethod, setSuccessMethod] = useState<'pix' | null>(null);
   const autoStarted = useRef(false);
 
-  const available: Array<{ id: 'card' | 'pix' | 'boleto'; label: string; icon: React.ReactNode }> = [];
-  if (methods.card) available.push({ id: 'card', label: 'Cartão de crédito', icon: <CreditCard size={18} /> });
+  const available: Array<{ id: 'pix' | 'boleto'; label: string; icon: React.ReactNode }> = [];
   if (methods.pix) available.push({ id: 'pix', label: 'Pix', icon: <QrCode size={18} /> });
   if (methods.boleto) available.push({ id: 'boleto', label: 'Boleto', icon: <Receipt size={18} /> });
 
@@ -36,7 +32,6 @@ export default function PaymentMethodSelector({ orderId, publicKey, amountCents,
   useEffect(() => {
     if (autoStarted.current || !preferredMethod) return;
     autoStarted.current = true;
-    if (preferredMethod === 'card') { setSelected('card'); return; }
     setSelected(preferredMethod);
     void generateOffline(preferredMethod);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,11 +114,7 @@ export default function PaymentMethodSelector({ orderId, publicKey, amountCents,
     } finally { setChecking(false); }
   }
 
-  if (successMethod) return <PaymentSuccess method={successMethod} onFinish={onSuccess} />;
-
-  if (selected === 'card') {
-    return <MercadoPagoCardForm orderId={orderId} publicKey={publicKey} amountCents={amountCents} payerEmail={payerEmail} payerCpf={payerCpf} onSuccess={() => setSuccessMethod('card')} onError={onError} />;
-  }
+  if (successMethod) return <PaymentSuccess onFinish={onSuccess} />;
 
   if (selected === 'pix' && pixData) {
     return (

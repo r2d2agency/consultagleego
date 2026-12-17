@@ -16,6 +16,10 @@ async function sendEmail(email: string, subject: string, text: string, html: str
 
 const BRAND = { name: 'Consulta Gleego', logo: '/logo-consulta-gleego-clara.png', primary: '#1f1f21', accent: '#ff6200', muted: '#6a6a6f', text: '#464649' };
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] as string);
+}
+
 function absoluteUrl(path: string) {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || '').replace(/\/+$/, '');
   return base ? `${base}${path}` : path;
@@ -59,6 +63,14 @@ export async function sendLoginCode(email: string, code: string) {
 
 export async function sendPasswordReset(email: string, resetUrl: string) {
   await sendEmail(email, 'Redefina sua senha | Consulta Gleego', `Para redefinir sua senha, acesse: ${resetUrl}. O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.`, `<div style="font-family:Arial,sans-serif"><h2>Consulta Gleego</h2><p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Criar uma nova senha</a></p><p>O link expira em 30 minutos. Se você não solicitou esta alteração, ignore este e-mail.</p></div>`);
+}
+
+export async function sendAccountCreated(email: string, name: string, passwordUrl: string, validDays: number) {
+  const firstName = escapeHtml(name.trim().split(/\s+/)[0] || 'Cliente');
+  const body = `<p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Olá, <strong>${firstName}</strong>! Seu pagamento foi confirmado e criamos sua conta para você acompanhar a consulta e baixar o relatório quando quiser.</p>
+    <p style="color:${BRAND.text};line-height:1.6;margin:0 0 12px">Crie sua senha para entrar com o e-mail <strong>${escapeHtml(email)}</strong>. O link vale por ${validDays} dias. Depois disso, use "Esqueci minha senha" na tela de login.</p>`;
+  const html = emailLayout({ title: 'Sua conta foi criada', accent: BRAND.accent, body, cta: { label: 'Criar minha senha', url: passwordUrl } });
+  await sendEmail(email, 'Crie sua senha de acesso | Consulta Gleego', `Olá! Seu pagamento foi confirmado e criamos sua conta. Crie sua senha em: ${passwordUrl} (o link vale por ${validDays} dias).`, html);
 }
 
 export async function sendBonusAccess(email: string, name: string, accessUrl: string, temporaryPassword: string) {
@@ -146,7 +158,7 @@ export async function sendPaymentChargeEmail(email: string, charge: PaymentCharg
     instrucao = 'Pague o boleto pelo link abaixo. O pedido é liberado assim que o pagamento é compensado.';
     acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#cc4a00;color:#fff;border-radius:8px;text-decoration:none">Abrir boleto</a></p>`;
   } else if (charge.method === 'link') {
-    instrucao = 'Finalize o pagamento pelo link abaixo. O pedido é liberado assim que o pagamento é confirmado.';
+    instrucao = 'Finalize o pagamento na página segura do Asaas, pelo link abaixo. O pedido é liberado assim que o pagamento é confirmado.';
     acao = `<p><a href="${charge.ticketUrl || '#'}" style="display:inline-block;padding:12px 20px;background:#cc4a00;color:#fff;border-radius:8px;text-decoration:none">Abrir página de pagamento</a></p>`;
   } else {
     instrucao = 'Registramos o pagamento com o cartão informado no checkout. O pedido é liberado assim que a aprovação é confirmada.';

@@ -1,100 +1,70 @@
 import { NextResponse } from 'next/server';
-import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
-import { getCurrentUser } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
-import { createAsaasPayment } from '@/lib/payment-provider';
 import { sendPaymentChargeEmail } from '@/lib/email';
+import { findAuthorizedOrder } from '@/lib/guest-checkout';
+import { PROVIDER_FAILURE_STATUS } from '@/lib/http-status';
 import { logger, logRequest } from '@/lib/logger';
 import { recordOrderEvent } from '@/lib/order-audit';
+import { createAsaasHostedCharge, type PaymentMethodId } from '@/lib/payment-provider';
+import { isRateLimited, requestIp } from '@/lib/rate-limit';
+import { SITE_URL } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
-const methodLabel: Record<string, string> = { pix: 'Pix', boleto: 'boleto', card: 'cartão' };
+const methodLabel: Record<PaymentMethodId, string> = { pix: 'Pix', boleto: 'boleto', card: 'cartão' };
 
 /**
- * Cobrança direta no Asaas: Pix (QR Code), boleto (link/linha digitável) ou
- * cartão. O cliente não sai da tela do site.
+ * Gera a cobrança e devolve o endereço da página de pagamento do Asaas. Recebe
+ * só o pedido e a forma de pagamento: dados de cartão nunca passam pelo site.
  */
 export const POST = logRequest('checkout.asaas-payment', async (request: Request) => {
-  let auditOrderId = '';
-  let auditMethod = '';
+  if (isRateLimited(`asaas-payment:${requestIp(request)}`, 20, 10 * 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
+  let orderId = '';
+  let label = 'a cobrança';
   try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
     const body = await request.json().catch(() => null);
     if (typeof body?.orderId !== 'string' || !body.orderId) return NextResponse.json({ error: 'orderId obrigatório.' }, { status: 400 });
-    const method = body?.method === 'pix' ? 'pix' : body?.method === 'boleto' ? 'boleto' : body?.method === 'card' ? 'card' : '';
-    if (!method) return NextResponse.json({ error: 'Método de pagamento inválido.' }, { status: 400 });
-    auditMethod = methodLabel[method];
-    const order = await prisma.order.findFirst({ where: { id: body.orderId, customer: { userId: user.id } }, select: { id: true, plate: true, totalCents: true, amountCents: true, subtotalCents: true, discountCents: true, coupon: { select: { code: true } }, product: { select: { name: true } } } });
+    if (!['pix', 'card', 'boleto'].includes(body?.method)) return NextResponse.json({ error: 'Escolha a forma de pagamento.' }, { status: 400 });
+    const method = body.method as PaymentMethodId;
+    const order = await findAuthorizedOrder(body.orderId);
     if (!order) return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
-    auditOrderId = order.id;
-    await recordOrderEvent(order.id, { source: 'checkout', type: 'payment.asaas.requested', message: `Cliente pediu para gerar ${auditMethod} no Asaas.`, actor: 'cliente' });
+    orderId = order.id;
+    label = methodLabel[method];
 
-    let card: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string } | undefined;
-    let installments: number | undefined;
-    if (method === 'card') {
-      const raw = body?.card;
-      const holderName = typeof raw?.holderName === 'string' ? raw.holderName.trim() : '';
-      const number = typeof raw?.number === 'string' ? raw.number.replace(/\D/g, '') : '';
-      const expiryMonth = typeof raw?.expiryMonth === 'string' ? raw.expiryMonth.replace(/\D/g, '').slice(0, 2) : '';
-      const expiryYear = typeof raw?.expiryYear === 'string' ? raw.expiryYear.replace(/\D/g, '') : '';
-      const ccv = typeof raw?.ccv === 'string' ? raw.ccv.replace(/\D/g, '') : '';
-      if (!holderName || number.length < 13 || !expiryMonth || expiryYear.length < 2 || !ccv) return NextResponse.json({ error: 'Confira os dados do cartão.' }, { status: 400 });
-      card = { holderName, number, expiryMonth, expiryYear: expiryYear.length === 2 ? `20${expiryYear}` : expiryYear, ccv };
-      installments = typeof body?.installments === 'number' && Number.isInteger(body.installments) && body.installments > 0 ? body.installments : 1;
+    const { payment, created, callbackRejected } = await createAsaasHostedCharge(order.id, method, `${SITE_URL}/obrigado?pedido=${order.id}`);
+    await recordOrderEvent(order.id, { source: 'checkout', type: 'payment.asaas.redirected', message: `Cliente enviado para a página de pagamento do Asaas (${label}).`, actor: 'cliente', data: { paymentId: payment.id, externalId: payment.externalId } });
+    if (callbackRejected) {
+      await recordOrderEvent(order.id, { source: 'payment', type: 'payment.asaas.callback_rejected', level: 'warn', message: `O Asaas recusou a volta automática para o site: ${callbackRejected} Cadastre o domínio do site nos dados comerciais da conta Asaas.` });
     }
-    const remoteIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || undefined;
-
-    const payment = await createAsaasPayment(order.id, {
-      billingType: method === 'pix' ? 'PIX' : method === 'boleto' ? 'BOLETO' : 'CREDIT_CARD',
-      card,
-      installments,
-      remoteIp,
-    });
-    const cached = (payment.rawResponse || {}) as any;
-    void logger.info('payment.asaas.route_success', { orderId: order.id, method, status: payment.status });
-
-    // Cobrança emitida: o cliente recebe também por e-mail o QR Code/boleto/link.
-    const payerEmail = (user.email || '').trim();
-    if (payerEmail && method !== 'card') {
-      void sendPaymentChargeEmail(payerEmail, {
+    if (created && order.customer?.email) {
+      void sendPaymentChargeEmail(order.customer.email, {
         orderId: order.id,
         plate: order.plate,
-        productName: order.product?.name || 'Consulta veicular',
-        amountCents: order.totalCents ?? order.amountCents ?? 0,
+        productName: order.product.name,
+        amountCents: payment.amountCents,
         subtotalCents: order.subtotalCents ?? undefined,
         discountCents: order.discountCents || undefined,
         couponCode: order.coupon?.code,
-        method,
-        qrCode: method === 'pix' ? cached?.pixQr?.payload : undefined,
-        qrCodeBase64: method === 'pix' ? cached?.pixQr?.qrCodeBase64 : undefined,
-        ticketUrl: method === 'boleto' ? cached?.boletoUrl : undefined,
+        method: 'link',
+        ticketUrl: payment.checkoutUrl || undefined,
       }).catch(() => undefined);
     }
-
-    return NextResponse.json({
-      data: {
-        paymentId: payment.id,
-        status: payment.status,
-        pix: method === 'pix' ? { qrCodeBase64: cached?.pixQr?.qrCodeBase64 || '', payload: cached?.pixQr?.payload || '' } : undefined,
-        boleto: method === 'boleto' ? { invoiceUrl: cached?.invoiceUrl || '', bankSlipUrl: cached?.boletoUrl || '', nossoNumero: cached?.nossoNumero || '' } : undefined,
-        card: method === 'card' ? { status: payment.status, invoiceUrl: cached?.invoiceUrl || '' } : undefined,
-      },
-    });
-  }
-  catch (error) {
+    return NextResponse.json({ data: { redirectUrl: payment.checkoutUrl } });
+  } catch (error) {
     const code = error instanceof Error ? error.message : '';
-    const stack = error instanceof Error ? (error.stack || '').slice(0, 300) : '';
-    void logger.error('payment.asaas.route_failed', { code, stack });
-    await recordOrderEvent(auditOrderId, { source: 'payment', type: 'payment.asaas.failed', level: 'error', message: `Falha ao gerar ${auditMethod || 'a cobrança'} no Asaas: ${code || 'erro desconhecido'}.`, data: { code } });
+    if (code === 'ORDER_ALREADY_PAID') return NextResponse.json({ data: { redirectUrl: `/obrigado?pedido=${orderId}` } });
+    void logger.error('payment.asaas.route_failed', { orderId, code });
+    await recordOrderEvent(orderId, { source: 'payment', type: 'payment.asaas.failed', level: 'error', message: `Falha ao gerar ${label} no Asaas: ${code || 'erro desconhecido'}.`, data: { code } });
     if (code.startsWith('ASAAS_ERROR: ')) return NextResponse.json({ error: `O Asaas recusou a cobrança: ${code.slice(13)}` }, { status: PROVIDER_FAILURE_STATUS });
-    if (code === 'ASAAS_TIMEOUT') return NextResponse.json({ error: 'O Asaas demorou demais para responder. Tente novamente.' }, { status: PROVIDER_FAILURE_STATUS });
-    if (code === 'ASAAS_UNREACHABLE') return NextResponse.json({ error: 'Não foi possível conectar ao Asaas. Verifique a rede do servidor.' }, { status: PROVIDER_FAILURE_STATUS });
-    if (code === 'ASAAS_PIX_QR_MISSING') return NextResponse.json({ error: 'O Asaas aceitou a cobrança, mas não devolveu o QR Code do Pix. Tente novamente em instantes.' }, { status: PROVIDER_FAILURE_STATUS });
-    if (code === 'CUSTOMER_DOCUMENT_REQUIRED') return NextResponse.json({ error: 'Informe seu CPF no perfil para pagar.' }, { status: 400 });
-    const status = code === 'PAYMENT_PROVIDER_NOT_CONFIGURED' ? 503 : code === 'ORDER_NOT_PAYABLE' ? 409 : code === 'ORDER_INVALID_AMOUNT' ? 409 : code === 'PAYMENT_METHOD_DISABLED' ? 400 : PROVIDER_FAILURE_STATUS;
-    const message = status === 503 ? 'Pagamento ainda não configurado.' : status === 409 ? 'Este pedido não pode ser pago.' : status === 400 ? 'Este método de pagamento não está disponível.' : 'Não foi possível gerar a cobrança.';
+    const known: Record<string, [string, number]> = {
+      ASAAS_TIMEOUT: ['O Asaas demorou demais para responder. Tente novamente.', PROVIDER_FAILURE_STATUS],
+      ASAAS_UNREACHABLE: ['Não foi possível conectar ao Asaas. Tente novamente.', PROVIDER_FAILURE_STATUS],
+      CUSTOMER_DOCUMENT_REQUIRED: ['Informe seu CPF ou CNPJ para pagar.', 400],
+      PAYMENT_METHOD_DISABLED: ['Esta forma de pagamento não está disponível.', 400],
+      PAYMENT_PROVIDER_NOT_CONFIGURED: ['Pagamento ainda não configurado.', 503],
+      ORDER_NOT_PAYABLE: ['Este pedido não pode ser pago.', 409],
+      ORDER_INVALID_AMOUNT: ['Este pedido não pode ser pago.', 409],
+    };
+    const [message, status] = known[code] || ['Não foi possível gerar a cobrança.', PROVIDER_FAILURE_STATUS];
     return NextResponse.json({ error: message }, { status });
   }
 });

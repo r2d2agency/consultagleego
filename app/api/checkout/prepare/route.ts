@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { isIP } from 'node:net';
-import { getCurrentUser, normalizeDigits } from '@/lib/auth';
+import { getCurrentUser, normalizeDigits, normalizeEmail } from '@/lib/auth';
+import { ensureGuestTokenHash } from '@/lib/guest-checkout';
+import { getPaymentConfiguration } from '@/lib/payment-provider';
+import { isRateLimited, requestIp } from '@/lib/rate-limit';
 import { prisma } from '@/lib/prisma';
 import { CouponError, normalizeCouponCode, releaseStaleRedemptions, resolveCoupon, syncRedemptionCount } from '@/lib/coupons';
 import { activePriceCents } from '@/lib/pricing';
@@ -34,11 +37,19 @@ function validCpfCnpj(value: string) {
   return false;
 }
 
+const needsLogin = (error: string) => NextResponse.json({ error, code: 'LOGIN_REQUIRED' }, { status: 409 });
+
 export const POST = logRequest('checkout.prepare', async (request: Request) => {
   try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'CUSTOMER' || !user.email) return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
+    if (isRateLimited(`prepare:${requestIp(request)}`, 30, 10 * 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
+    const sessionUser = await getCurrentUser();
+    const user = sessionUser?.role === 'CUSTOMER' && sessionUser.email ? sessionUser : null;
     const body = await request.json().catch(() => null);
+    const email = user?.email || normalizeEmail(typeof body?.email === 'string' ? body.email : '');
+    // O nome vai para e-mails em HTML: sem caracteres de marcação.
+    const name = user?.name || (typeof body?.name === 'string' ? body.name.replace(/[<>"&]/g, '').trim().slice(0, 100) : '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) return NextResponse.json({ error: 'Informe um e-mail válido.' }, { status: 400 });
+    if (!user && name.length < 3) return NextResponse.json({ error: 'Informe seu nome completo.' }, { status: 400 });
     if (body?.legalConsentAccepted !== true) return NextResponse.json({ error: 'Aceite os termos e políticas para continuar.' }, { status: 400 });
     const productSlug = typeof body?.productSlug === 'string' ? body.productSlug : '';
     const plate = typeof body?.plate === 'string' ? body.plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() : '';
@@ -48,14 +59,40 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     const phone = typeof body?.phone === 'string' ? normalizeDigits(body.phone) : '';
     const couponCode = normalizeCouponCode(typeof body?.couponCode === 'string' ? body.couponCode : '');
     if (!validCpfCnpj(cpf)) return NextResponse.json({ error: 'Informe um CPF ou CNPJ válido.' }, { status: 400 });
-    if (!/^\d{10,13}$/.test(phone)) return NextResponse.json({ error: 'Informe um WhatsApp válido.' }, { status: 400 });
+    // WhatsApp e endereço só são obrigatórios no Mercado Pago (boleto). No Asaas o
+    // que faltar é pedido na própria página de pagamento.
+    const { activeProvider } = await getPaymentConfiguration();
+    const needsAddress = activeProvider === 'mercadopago';
+    if ((needsAddress || phone) && !/^\d{10,13}$/.test(phone)) return NextResponse.json({ error: 'Informe um WhatsApp válido.' }, { status: 400 });
     if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate) && !/^[A-Z]{3}[0-9]{4}$/.test(plate)) return NextResponse.json({ error: 'Placa inválida.' }, { status: 400 });
-    if (!address || typeof address !== 'object' || !String(address.postalCode || '').replace(/\D/g, '').match(/^\d{8}$/) || !String(address.street || '').trim() || !String(address.number || '').trim() || !String(address.neighborhood || '').trim() || !String(address.city || '').trim() || !/^[A-Z]{2}$/.test(String(address.state || '').toUpperCase())) return NextResponse.json({ error: 'Preencha o endereço completo.' }, { status: 400 });
+    if (needsAddress && (!address || typeof address !== 'object' || !String(address.postalCode || '').replace(/\D/g, '').match(/^\d{8}$/) || !String(address.street || '').trim() || !String(address.number || '').trim() || !String(address.neighborhood || '').trim() || !String(address.city || '').trim() || !/^[A-Z]{2}$/.test(String(address.state || '').toUpperCase()))) return NextResponse.json({ error: 'Preencha o endereço completo.' }, { status: 400 });
     const product = await prisma.product.findUnique({ where: { slug: productSlug, status: 'ACTIVE' } });
     if (!product) return NextResponse.json({ error: 'Produto indisponível.' }, { status: 404 });
     const requiresChassi = product.providerProduct === 'conferi-gravame' || product.providerInputType === 'chassi';
     if (requiresChassi && (chassi.length < 7 || chassi.length > 17)) return NextResponse.json({ error: 'Informe o chassi do veículo (Gravame exige chassi).' }, { status: 400 });
-    const customer = await prisma.customer.upsert({ where: { email: user.email }, update: { name: user.name || undefined, phone, cpf, postalCode: String(address.postalCode).replace(/\D/g, ''), street: String(address.street).trim(), number: String(address.number).trim(), complement: String(address.complement || '').trim() || null, neighborhood: String(address.neighborhood).trim(), city: String(address.city).trim(), state: String(address.state).toUpperCase() }, create: { email: user.email, name: user.name, postalCode: String(address.postalCode).replace(/\D/g, ''), street: String(address.street).trim(), number: String(address.number).trim(), complement: String(address.complement || '').trim() || null, neighborhood: String(address.neighborhood).trim(), city: String(address.city).trim(), state: String(address.state).toUpperCase() } });
+
+    let guestHash: string | null = null;
+    if (!user) {
+      // E-mail que já tem conta exige login: ninguém altera o cadastro de outra
+      // pessoa nem manda pedidos para a conta dela.
+      const account = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+      const linked = await prisma.customer.findUnique({ where: { email }, select: { userId: true } });
+      if (account || linked?.userId) return needsLogin('Este e-mail já tem cadastro. Entre na sua conta para continuar.');
+      guestHash = ensureGuestTokenHash();
+    }
+    const current = await prisma.customer.findUnique({ where: { email }, select: { cpf: true } });
+    if (current?.cpf !== cpf) {
+      const holder = await prisma.customer.findUnique({ where: { cpf }, select: { id: true, email: true, userId: true, orders: { where: { status: { in: ['PAID', 'COMPLETED'] } }, select: { id: true }, take: 1 } } });
+      if (holder && holder.email !== email) {
+        if (holder.userId || holder.orders.length) return user ? NextResponse.json({ error: 'Este CPF já está associado a outro cadastro. Use outro CPF ou entre em contato.' }, { status: 409 }) : needsLogin('Este CPF já tem cadastro com outro e-mail. Entre na sua conta para continuar.');
+        // Sobra de uma tentativa sem login (ex.: e-mail digitado errado): libera o CPF.
+        await prisma.customer.update({ where: { id: holder.id }, data: { cpf: null } });
+      }
+    }
+    const addressData = needsAddress ? { postalCode: String(address.postalCode).replace(/\D/g, ''), street: String(address.street).trim(), number: String(address.number).trim(), complement: String(address.complement || '').trim() || null, neighborhood: String(address.neighborhood).trim(), city: String(address.city).trim(), state: String(address.state).toUpperCase() } : {};
+    // O cliente no Asaas é ligado ao CPF: se ele mudou, um novo é criado lá.
+    const customerData = { name: name || undefined, cpf, ...(phone ? { phone } : {}), ...(user ? { userId: user.id } : {}), ...(current && current.cpf !== cpf ? { providerCustomerId: null } : {}), ...addressData };
+    const customer = await prisma.customer.upsert({ where: { email }, update: customerData, create: { email, ...customerData } });
 
     // O subtotal vem do preço do produto no servidor; o cupom só pode
     // reduzir esse valor, nunca aumentá-lo.
@@ -65,7 +102,7 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     let appliedCode = '';
     if (couponCode) {
       try {
-        const resolution = await resolveCoupon({ code: couponCode, subtotalCents, productId: product.id, customerId: customer.id, email: user.email, cpf });
+        const resolution = await resolveCoupon({ code: couponCode, subtotalCents, productId: product.id, customerId: customer.id, email, cpf });
         discountCents = resolution.discountCents;
         couponId = resolution.couponId;
         appliedCode = resolution.code;
@@ -88,21 +125,22 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
     // O pedido pendente é sempre reaproveitado (sem janela de tempo): cada nova
     // tentativa de pagamento do mesmo cliente/placa/produto retoma o pedido em
     // aberto em vez de empilhar outro PENDING em "Minhas consultas".
-    const existing = await prisma.order.findFirst({ where: { customerId: customer.id, plate, productId: product.id, status: 'PENDING' }, orderBy: { createdAt: 'desc' } });
+    const existing = await prisma.order.findFirst({ where: { customerId: customer.id, plate, productId: product.id, status: 'PENDING', ...(user ? {} : { guestTokenHash: guestHash }) }, orderBy: { createdAt: 'desc' } });
+    const guestData = guestHash ? { guestTokenHash: guestHash } : {};
     const order = await prisma.$transaction(async (tx) => {
       // O pedido pendente é reaproveitado; se o cupom mudou, os valores são
       // recalculados e o resgate anterior é estornado.
-      const current = existing || await tx.order.create({ data: { plate, chassi: chassi || null, productId: product.id, customerId: customer.id, amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, legalConsentAt, legalConsentVersion: LEGAL_CONSENT_VERSION, legalConsentIp, status: 'PENDING' } });
+      const saved = existing || await tx.order.create({ data: { plate, chassi: chassi || null, productId: product.id, customerId: customer.id, amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, legalConsentAt, legalConsentVersion: LEGAL_CONSENT_VERSION, legalConsentIp, ...guestData, status: 'PENDING' } });
       if (existing) await tx.order.update({ where: { id: existing.id }, data: { amountCents: totalCents, subtotalCents, discountCents, totalCents, couponId, legalConsentAt, legalConsentVersion: LEGAL_CONSENT_VERSION, legalConsentIp, ...(chassi ? { chassi } : {}) } });
       // Há um resgate por pedido (orderId é único): ele é reaproveitado e
       // reativado quando o cliente troca o cupom.
-      const redemption = await tx.couponRedemption.findUnique({ where: { orderId: current.id } });
+      const redemption = await tx.couponRedemption.findUnique({ where: { orderId: saved.id } });
       const previousCouponId = redemption && redemption.couponId !== couponId ? redemption.couponId : null;
       if (couponId) {
         if (redemption) {
           await tx.couponRedemption.update({ where: { id: redemption.id }, data: { couponId, code: appliedCode, discountCents, customerId: customer.id, reversedAt: null } });
         } else {
-          await tx.couponRedemption.create({ data: { couponId, orderId: current.id, customerId: customer.id, code: appliedCode, discountCents } });
+          await tx.couponRedemption.create({ data: { couponId, orderId: saved.id, customerId: customer.id, code: appliedCode, discountCents } });
         }
       } else if (redemption && !redemption.reversedAt) {
         // O cliente removeu o cupom: o resgate é estornado.
@@ -111,7 +149,7 @@ export const POST = logRequest('checkout.prepare', async (request: Request) => {
       }
       if (previousCouponId) await syncRedemptionCount(tx, previousCouponId);
       if (couponId) await syncRedemptionCount(tx, couponId);
-      return current;
+      return saved;
     });
     void logger.info('checkout.prepare.success', { orderId: order.id, productId: product.id, subtotalCents, discountCents, totalCents, couponCode: appliedCode || null, reused: Boolean(existing) });
     return NextResponse.json({ data: { orderId: order.id, status: order.status, product: product.name, subtotalCents, discountCents, totalCents, couponCode: appliedCode || null } }, { status: existing ? 200 : 201 });

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, normalizeDigits, normalizeEmail } from '@/lib/auth';
 import { CouponError, normalizeCouponCode, resolveCoupon } from '@/lib/coupons';
 import { activePriceCents } from '@/lib/pricing';
 import { logger, logRequest } from '@/lib/logger';
+import { isRateLimited, requestIp } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +17,9 @@ export const dynamic = 'force-dynamic';
  */
 export const POST = logRequest('checkout.coupon', async (request: Request) => {
   try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Faça login para continuar.' }, { status: 401 });
+    if (isRateLimited(`coupon:${requestIp(request)}`, 20, 10 * 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
+    const sessionUser = await getCurrentUser();
+    const user = sessionUser?.role === 'CUSTOMER' ? sessionUser : null;
     const body = await request.json().catch(() => null);
     const code = normalizeCouponCode(String(body?.code ?? ''));
     const productSlug = typeof body?.productSlug === 'string' ? body.productSlug : '';
@@ -25,8 +27,8 @@ export const POST = logRequest('checkout.coupon', async (request: Request) => {
     const product = await prisma.product.findUnique({ where: { slug: productSlug, status: 'ACTIVE' } });
     if (!product) return NextResponse.json({ error: 'Produto indisponível.' }, { status: 404 });
     const subtotalCents = activePriceCents(product);
-    const customer = user.email ? await prisma.customer.findUnique({ where: { email: user.email }, select: { id: true, cpf: true } }) : null;
-    const resolution = await resolveCoupon({ code, subtotalCents, productId: product.id, customerId: customer?.id, email: user.email || undefined, cpf: customer?.cpf || undefined });
+    const customer = user?.email ? await prisma.customer.findUnique({ where: { email: user.email }, select: { id: true, cpf: true } }) : null;
+    const resolution = await resolveCoupon({ code, subtotalCents, productId: product.id, customerId: customer?.id, email: user?.email || (typeof body?.email === 'string' ? normalizeEmail(body.email) : '') || undefined, cpf: customer?.cpf || (typeof body?.cpf === 'string' ? normalizeDigits(body.cpf) : '') || undefined });
     void logger.info('checkout.coupon.applied', { code: resolution.code, productId: product.id, subtotalCents, discountCents: resolution.discountCents, totalCents: resolution.totalCents });
     return NextResponse.json({ data: { code: resolution.code, discountType: resolution.discountType, value: resolution.value, subtotalCents, discountCents: resolution.discountCents, totalCents: resolution.totalCents } });
   } catch (error) {

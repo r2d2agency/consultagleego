@@ -1,6 +1,6 @@
 # Ativação do Mercado Pago — Procedimento do Admin
 
-Este documento resume o que precisa ser feito no painel de administração para que o checkout com Pix, Cartão de crédito e Boleto do Mercado Pago funcione no site.
+Este documento resume o que precisa ser feito no painel de administração para que o checkout com Pix e Boleto do Mercado Pago funcione no site.
 
 ---
 
@@ -15,8 +15,7 @@ Os campos que o admin preenche:
 | `activeProvider` | `mercadopago` (para ativar o MP) |
 | `environment` | `sandbox` (testes) ou `production` (produção real) |
 | `mercadopago.accessToken` | Token de acesso do MP (chave secreta, criptografada no banco) |
-| `mercadopago.publicKey` | Chave pública do MP (usada no front para cartão) |
-| `mercadopago.methods.card` | booleano — ativa cartão de crédito |
+| `mercadopago.publicKey` | Chave pública do MP (não usada: o site não coleta cartão) |
 | `mercadopago.methods.pix` | booleano — ativa Pix |
 | `mercadopago.methods.boleto` | booleano — ativa Boleto |
 
@@ -74,7 +73,7 @@ O que ele faz: consulta `https://api.mercadopago.com/users/me` com o token confi
 
 1. No admin, defina `environment: sandbox`.
 2. Vá ao site, inicie uma consulta e chegue na tela de pagamento.
-3. Escolha **Pix** ou **Cartão de crédito**.
+3. Escolha **Pix** ou **Boleto**.
 4. No MP sandbox, use cartões de teste (ex.: Visa 5031 4332 1539 0676, dados do desenvolvedor MP).
 5. Confirme o pagamento no simulador do MP.
 6. O pedido deve ir para `PAID` na área do cliente (`/minha-conta`).

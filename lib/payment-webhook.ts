@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { asaasHost, asaasPaymentStatus, getPaymentConfiguration, normalizeProviderStatus, type NormalizedPaymentStatus } from '@/lib/payment-provider';
+import { asaasHost, asaasHostedKey, asaasPaymentStatus, getPaymentConfiguration, normalizeProviderStatus, withoutCardData, type NormalizedPaymentStatus } from '@/lib/payment-provider';
 import { submitOrderToCompany } from '@/lib/company-query';
+import { ensureCustomerAccount } from '@/lib/customer-account';
 import { logger } from '@/lib/logger';
 import { recordOrderEvent } from '@/lib/order-audit';
 
@@ -68,7 +69,7 @@ async function findPayment(provider: string, externalIds: string[]) {
     // então tentamos os sufixos conhecidos. A forma antiga, sem sufixo, continua
     // válida para registros criados antes da separação.
     const byIdempotency = await prisma.payment.findFirst({
-      where: { provider, idempotencyKey: { in: [`order:${externalId}`, `order:${externalId}:card`, `order:${externalId}:checkout`, `order:${externalId}:pix`, `order:${externalId}:bolbradesco`] } },
+      where: { provider, idempotencyKey: { in: [`order:${externalId}`, `order:${externalId}:card`, `order:${externalId}:checkout`, `order:${externalId}:pix`, `order:${externalId}:bolbradesco`, asaasHostedKey(externalId)] } },
       orderBy: { createdAt: 'desc' },
     });
     if (byIdempotency) return byIdempotency;
@@ -122,6 +123,11 @@ export async function processPaymentEvent(provider: string, externalEventId: str
   const ids = Array.isArray(externalPaymentIds) ? externalPaymentIds : [externalPaymentIds];
   const payment = await findPayment(provider, ids);
   if (!payment) { void logger.warn('webhook.payment.not_found', { provider, externalPaymentIds: ids, externalEventId }); return { missing: true }; }
+  // Evento de uma cobrança antiga do mesmo pedido (substituída por outra): só
+  // interessa se foi paga. A remoção dela não pode cancelar a cobrança atual.
+  if (provider === 'asaas' && payment.idempotencyKey === asaasHostedKey(payment.orderId) && payment.externalId && !ids.includes(payment.externalId) && normalizedStatus !== 'APPROVED') {
+    return { superseded: true };
+  }
   let event = existingEvent;
   if (!event) {
     try {
@@ -153,7 +159,8 @@ export async function processPaymentEvent(provider: string, externalEventId: str
     await recordOrderEvent(payment.orderId, { source: 'webhook', type: 'payment.status_regression_ignored', level: 'warn', message: `Notificação ignorada: tentaria voltar o pagamento de ${paymentStatusLabel[payment.status] || payment.status} para ${paymentStatusLabel[normalizedStatus] || normalizedStatus} (${eventSourceLabel(eventType)}).`, data: { from: payment.status, to: normalizedStatus, eventType }, dedupeMs: 60 * 60 * 1000 });
     return { ignored: true };
   }
-  await prisma.$transaction(async tx => {
+  const released = await prisma.$transaction(async tx => {
+    let releasedNow = false;
     await tx.payment.update({
       where: { id: payment.id },
       data: {
@@ -171,12 +178,17 @@ export async function processPaymentEvent(provider: string, externalEventId: str
     } else if (orderStatus) {
       // Só mexe no pedido enquanto ele estiver pendente; pedidos já pagos/encerrados não são rebaixados.
       if (orderStatus === 'PAID') {
-        await tx.order.updateMany({ where: { id: payment.orderId, status: 'PENDING' }, data: { status: 'PAID' } });
+        // Uma fatura vencida ainda pode ser paga no provedor: o pedido cancelado
+        // pelo vencimento volta a valer quando o dinheiro entra.
+        const payable: Array<'PENDING' | 'CANCELLED'> = ['CANCELLED', 'EXPIRED'].includes(payment.status) ? ['PENDING', 'CANCELLED'] : ['PENDING'];
+        const updated = await tx.order.updateMany({ where: { id: payment.orderId, status: { in: payable } }, data: { status: 'PAID' } });
+        releasedNow = updated.count > 0;
       } else {
         await tx.order.updateMany({ where: { id: payment.orderId, status: 'PENDING' }, data: { status: 'CANCELLED' } });
       }
     }
     await tx.paymentEvent.update({ where: { id: event.id }, data: { status: orderStatus ? 'PROCESSED' : 'IGNORED', processedAt: new Date(), error: null } });
+    return releasedNow;
   });
   if (payment.status !== normalizedStatus) {
     const origin = eventSourceLabel(eventType);
@@ -188,9 +200,11 @@ export async function processPaymentEvent(provider: string, externalEventId: str
       data: { paymentId: payment.id, externalIds: ids, from: payment.status, to: normalizedStatus, eventType },
     });
   }
-  if (orderStatus === 'PAID') {
-    // Não aguarda a Company: chamada pelo botão "Já paguei" e pelo webhook,
-    // uma chamada lenta travaria a resposta HTTP e o proxy retornaria 502 HTML.
+  // `released` é verdadeiro uma única vez por pedido: o Asaas manda CONFIRMED e
+  // depois RECEIVED, e a segunda notificação não pode reenviar a consulta.
+  if (released) {
+    void ensureCustomerAccount(payment.orderId);
+    // Não aguarda a Company: chamada pelo webhook, uma chamada lenta travaria a resposta HTTP e o proxy retornaria 502 HTML.
     // O envio é idempotente e pode ser reprocessado pelo admin.
     void submitOrderToCompany(payment.orderId).catch(() => undefined);
   }
@@ -259,5 +273,5 @@ export async function providerPaymentStatus(provider: string, externalId: string
     if (!response.ok) throw new Error('PROVIDER_STATUS_ERROR');
   }
   const data = await response.json();
-  return { status: asaasPaymentStatus(data), data };
+  return { status: asaasPaymentStatus(data), data: withoutCardData(data) };
 }

@@ -3,8 +3,12 @@ import { timingSafeEqual } from 'node:crypto';
 import { getPaymentConfiguration } from '@/lib/payment-provider';
 import { providerPaymentStatus, processPaymentEvent } from '@/lib/payment-webhook';
 import { logger, logRequest } from '@/lib/logger';
+import { recordEventByExternalPayment } from '@/lib/order-audit';
 
 export const dynamic = 'force-dynamic';
+
+/** Únicos eventos que liberam a consulta. */
+const RELEASE_EVENTS = new Set(['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED']);
 
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 60;
@@ -52,11 +56,19 @@ const POST = logRequest('webhook.asaas', async (request: Request) => {
     // A cobrança gerada pelo payment link carrega a externalReference (id do pedido).
     const externalReference = typeof (result.data as any)?.externalReference === 'string' ? (result.data as any).externalReference : '';
     if (externalReference) candidates.push(externalReference);
-    const outcome = await processPaymentEvent('asaas', eventId, candidates, result.status, result.data, typeof body?.event === 'string' ? body.event : undefined);
+    const eventType = typeof body?.event === 'string' ? body.event : '';
+    // O status vem da API do Asaas, não do corpo recebido. Mesmo com a cobrança
+    // paga, só os eventos de confirmação liberam o relatório.
+    if (result.status === 'APPROVED' && !RELEASE_EVENTS.has(eventType)) {
+      void logger.info('webhook.asaas.not_a_release_event', { externalId, eventId, eventType });
+      return NextResponse.json({ ignored: true });
+    }
+    const outcome = await processPaymentEvent('asaas', eventId, candidates, result.status, result.data, eventType || undefined);
     void logger.info('webhook.asaas.processed', { externalId, eventId, status: result.status, outcome });
     return NextResponse.json(outcome);
   } catch (error) {
     void logger.error('webhook.asaas.failed', { externalId, eventId, message: error instanceof Error ? error.message : 'erro' });
+    await recordEventByExternalPayment('asaas', candidates, { source: 'webhook', type: 'webhook.asaas.failed', level: 'error', message: `Notificação do Asaas recebida, mas não processada (${error instanceof Error ? error.message : 'erro'}).`, data: { externalId, eventId }, dedupeMs: 15 * 60 * 1000 });
     return NextResponse.json({ error: 'Não foi possível processar o evento.' }, { status: 502 });
   }
 });
